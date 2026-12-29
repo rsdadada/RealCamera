@@ -1,0 +1,249 @@
+diff --git old/common/build.gradle.kts new/common/build.gradle.kts
+index 407b7ae..f47f135 100644
+--- old/common/build.gradle.kts
++++ new/common/build.gradle.kts
+@@ -27,7 +27,7 @@ tasks.withType<JavaCompile> {
+ }
+ 
+ dependencies {
+-    compileOnly("org.jspecify:jspecify:1.0.0")
++    implementation("org.joml:joml:1.10.5")
+     minecraft("com.mojang:minecraft:$minecraftVersion")
+     mappings(loom.officialMojangMappings())
+ 
+@@ -37,6 +37,7 @@ dependencies {
+ 
+     // Cloth Config
+     modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion") {
++        exclude(group = "net.fabricmc", module = "fabric-loader")
+         exclude(group = "net.fabricmc.fabric-api")
+     }
+ }
+diff --git old/fabric/build.gradle.kts new/fabric/build.gradle.kts
+index 3789238..4c1f8c6 100644
+--- old/fabric/build.gradle.kts
++++ new/fabric/build.gradle.kts
+@@ -33,16 +33,23 @@ tasks.withType<JavaCompile> {
+ }
+ 
+ dependencies {
++    implementation("org.joml:joml:1.10.5")
++    include("org.joml:joml:1.10.5")
+     minecraft("com.mojang:minecraft:$minecraftVersion")
+     mappings(loom.officialMojangMappings())
+ 
+     modImplementation("net.fabricmc:fabric-loader:$fabricLoaderVersion")
+-    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
++    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion") {
++        exclude(group = "net.fabricmc", module = "fabric-loader")
++    }
+ 
+     // Cloth Config
+-    modRuntimeOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion")
++    modRuntimeOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion") {
++        exclude(group = "net.fabricmc", module = "fabric-loader")
++    }
+     // Modmenu
+     modImplementation("com.terraformersmc:modmenu:$modMenuVersion") {
++        exclude(group = "net.fabricmc", module = "fabric-loader")
+         exclude(group = "net.fabricmc.fabric-api")
+     }
+ 
+diff --git new/forge/build.gradle.kts new/forge/build.gradle.kts
+new file mode 100644
+index 0000000..66ea54f
+--- /dev/null
++++ new/forge/build.gradle.kts
+@@ -0,0 +1,68 @@
++plugins {
++    id("java-library")
++    id("net.neoforged.moddev.legacyforge")
++}
++
++val minecraftVersion = project.property("minecraft_version") as String
++val modId = project.property("mod_id") as String
++val cloth = project.property("cloth_config_version") as String
++val forgeVersion = project.property("forge_version") as String
++
++base { archivesName = "$modId-$minecraftVersion-forge" }
++java {
++    toolchain.languageVersion.set(JavaLanguageVersion.of(17))
++    withSourcesJar()
++}
++tasks.withType<JavaCompile> {
++    options.encoding = "UTF-8"
++    options.release.set(17)
++}
++
++sourceSets.main {
++    java.srcDir("../common/src/main/java")
++    resources.srcDir("../common/src/main/resources")
++}
++
++legacyForge {
++    version = forgeVersion
++    runs {
++        register("forgeClient") {
++            client()
++            project.dependencies.add(additionalRuntimeClasspathConfiguration.name, "org.joml:joml:1.10.5")
++            gameDirectory.set(file("run/client"))
++        }
++    }
++    mods {
++        create(modId) { sourceSet(sourceSets.main.get()) }
++    }
++}
++
++dependencies {
++    implementation("org.joml:joml:1.10.5")
++    jarJar("org.joml:joml:1.10.5") {
++        version {
++            strictly("[1.10.5,1.11)")
++            prefer("1.10.5")
++        }
++    }
++    annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
++    compileOnly("org.jetbrains:annotations:24.1.0")
++    add("modImplementation", "me.shedaniel.cloth:cloth-config-forge:$cloth")
++}
++
++mixin {
++    add(sourceSets.main.get(), "realcamera.refmap.json")
++    config("realcamera-common.mixins.json")
++}
++
++tasks.processResources {
++    inputs.property("version", project.version)
++    filesMatching("META-INF/mods.toml") { expand("version" to project.version) }
++    filesMatching("realcamera-common.mixins.json") {
++        filter { it.replace("\"required\": true,", "\"required\": true, \"refmap\": \"realcamera.refmap.json\",") }
++    }
++    exclude("realcamera.accesswidener")
++}
++tasks.jar {
++    manifest.attributes("MixinConfigs" to "realcamera-common.mixins.json")
++}
+diff --git old/neoforge/build.gradle.kts old/neoforge/build.gradle.kts
+deleted file mode 100644
+index 251e1fa..0000000
+--- old/neoforge/build.gradle.kts
++++ /dev/null
+@@ -1,99 +0,0 @@
+-plugins {
+-    id("java-library")
+-    id("net.neoforged.moddev")
+-    id("maven-publish")
+-}
+-
+-val modId = project.property("mod_id") as String
+-val javaVersion = project.property("java_version") as String
+-val minecraftVersion = project.property("minecraft_version") as String
+-val neoforgeVersion = project.property("neoforge_version") as String
+-
+-val clothConfigVersion = project.property("cloth_config_version") as String
+-
+-base {
+-    archivesName = "$modId-$minecraftVersion-neoforge"
+-}
+-
+-val commonProject = project(":common")
+-
+-project.evaluationDependsOn(commonProject.path)
+-
+-java {
+-    toolchain {
+-        languageVersion.set(JavaLanguageVersion.of(javaVersion))
+-    }
+-    withSourcesJar()
+-}
+-
+-tasks.withType<JavaCompile> {
+-    options.encoding = "UTF-8"
+-    options.release.set(javaVersion.toInt())
+-}
+-
+-dependencies {
+-    // Cloth Config
+-    runtimeOnly("me.shedaniel.cloth:cloth-config-neoforge:$clothConfigVersion")
+-
+-    implementation(commonProject.sourceSets.main.get().output)
+-}
+-
+-neoForge {
+-    version = neoforgeVersion
+-
+-    runs {
+-        register("neoforgeClient") {
+-            client()
+-            systemProperty("forge.logging.console.level", "debug")
+-            gameDirectory.set(file("run/client"))
+-        }
+-        register("neoforgeServer") {
+-            server()
+-            systemProperty("forge.logging.console.level", "debug")
+-            gameDirectory.set(file("run/server"))
+-            programArguments.addAll("nogui")
+-        }
+-    }
+-
+-    mods {
+-        create(modId) {
+-            sourceSet(sourceSets.main.get())
+-            sourceSet(commonProject.sourceSets.main.get())
+-        }
+-    }
+-}
+-
+-tasks.processResources {
+-    inputs.property("version", project.version)
+-    filesMatching("META-INF/neoforge.mods.toml") {
+-        expand("version" to project.version)
+-    }
+-}
+-
+-tasks.jar {
+-    from(sourceSets.main.get().output)
+-    from(commonProject.sourceSets.main.get().output)
+-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+-}
+-
+-val sourcesJarTask = tasks.named<Jar>("sourcesJar") {
+-    from(sourceSets.main.get().allSource)
+-    from(commonProject.sourceSets.main.get().allSource)
+-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+-    archiveClassifier.set("sources")
+-}
+-
+-artifacts {
+-    archives(tasks.jar)
+-    archives(sourcesJarTask)
+-}
+-
+-publishing {
+-    publications {
+-        register<MavenPublication>("neoforgeJar") {
+-            artifactId = base.archivesName.get()
+-            artifact(tasks.jar)
+-            artifact(sourcesJarTask)
+-        }
+-    }
+-}
+diff --git old/settings.gradle.kts new/settings.gradle.kts
+index 11b1266..2c48246 100644
+--- old/settings.gradle.kts
++++ new/settings.gradle.kts
+@@ -13,7 +13,7 @@ pluginManagement {
+ 
+     plugins {
+         id("net.fabricmc.fabric-loom-remap") version providers.gradleProperty("loom_version")
+-        id("net.neoforged.moddev") version providers.gradleProperty("moddev_version")
++        id("net.neoforged.moddev.legacyforge") version providers.gradleProperty("moddev_version")
+     }
+ }
+ 
+@@ -25,4 +25,4 @@ rootProject.name = "RealCamera"
+ 
+ include("common")
+ include("fabric")
+-include("neoforge")
++include("forge")

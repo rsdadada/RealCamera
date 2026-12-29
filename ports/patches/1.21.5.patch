@@ -1,0 +1,13 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java
+index efd2a7f..90dbc3d 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java
+@@ -30,7 +30,7 @@ public abstract class MixinLevelRenderer {
+     private Matrix4f realcamera$modelView;
+ 
+     @Inject(method = "renderLevel", at = @At("HEAD"))
+-    private void realcamera$captureView(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
++    private void realcamera$captureView(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean outline, Camera camera, GameRenderer gameRenderer, Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
+         realcamera$modelView = modelView;
+     }
+ 

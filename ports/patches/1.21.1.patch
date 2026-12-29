@@ -1,0 +1,221 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+index 0ef42c4..ecb2ea5 100644
+--- old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
++++ new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
+ import com.xtracr.realcamera.api.BindResult;
+ import com.xtracr.realcamera.api.RealCameraAPI;
+ import com.xtracr.realcamera.compat.DisableHelper;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import com.xtracr.realcamera.config.BindTarget;
+ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.config.DisableConfig;
+@@ -76,7 +77,7 @@ public class RealCameraCore {
+         Entity entity = client.getCameraEntity();
+         boolean invisible = entity.isInvisible();
+         entity.setInvisible(false);
+-        try {
++        try (var ignored = EMFCompat.preserve(entity)) {
+             newResult = RealCameraAPI.computeBindResult(client, partialTicks);
+             if (!newResult.available()) {
+                 EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+diff --git old/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java new/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
+index 2764aae..d72a8f1 100644
+--- old/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
++++ new/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
+@@ -18,6 +18,7 @@ public final class CompatibilityHelper {
+     public static void initialize(PlatformHelper platformHelper) {
+         CompatibilityHelper.platformHelper = platformHelper;
+         LegacyBindingMode.register();
++        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
+         if (isModLoaded("yes_steve_model")) YSMCompat.register();
+         if (isModLoaded("freecam")) try {
+             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+index 2febe9b..d8b3771 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
+ import com.mojang.serialization.DataResult;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.compat.CompatibilityHelper;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import com.xtracr.realcamera.config.*;
+ import com.xtracr.realcamera.config.BindTarget.BindConfig;
+ import com.xtracr.realcamera.config.BindTarget.TargetConfig;
+@@ -391,7 +392,7 @@ public final class ModelViewScreen extends Screen {
+         graphics.fill(x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
+ 
+         ModelAnalyser analyser = new ModelAnalyser();
+-        BindTarget target = genBindTarget();
++        BindTarget target = genPreviewBindTarget();
+         target.offsets().scale *= modelScale;
+         String textureId = toggleCategoryButton.getValue() == Category.DISABLE ? disabledIdField.getValue() : "";
+         Set<String> hiddenNames = hiddenNameMap.getOrDefault(nameField.getValue(), Set.of());
+@@ -414,7 +415,7 @@ public final class ModelViewScreen extends Screen {
+         entity.setXRot((float) entityPitchSlider.getNumber());
+         entity.yHeadRot = entity.getYRot();
+         entity.yHeadRotO = entity.getYRot();
+-        try {
++        try (var ignored = EMFCompat.preservePreview(entity)) {
+             int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
+             Quaternionf rotation = new Quaternionf().rotateX((float) Math.PI / 6 + xRot).rotateY((float) Math.PI / 6 + yRot).rotateZ((float) Math.PI);
+             PoseStack modelPose = new PoseStack();
+@@ -566,8 +567,10 @@ public final class ModelViewScreen extends Screen {
+             button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
+             return false;
+         }
+-        DisableConfig disableConfig = new DisableConfig(name, textureId, disableModeButton.getValue() == 0, rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
+-        upsertDisableConfig(disableConfig);
++        DisableConfig draft = createDisableDraft();
++        int index = disableConfigIndex(name);
++        if (index < 0) disableConfigs.add(draft);
++        else disableConfigs.set(index, draft);
+         return true;
+     }
+ 
+@@ -575,14 +578,16 @@ public final class ModelViewScreen extends Screen {
+         return !disabledIdField.getValue().isBlank() && (disableModeButton.getValue() == 0 || !rectWidgets.isEmpty());
+     }
+ 
+-    private void upsertDisableConfig(DisableConfig disableConfig) {
++    private DisableConfig createDisableDraft() {
++        return new DisableConfig(disabledNameField.getValue(), disabledIdField.getValue(), disableModeButton.getValue() == 0,
++                rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
++    }
++
++    private int disableConfigIndex(String name) {
+         for (int i = 0; i < disableConfigs.size(); i++) {
+-            if (disableConfigs.get(i).name().equals(disableConfig.name())) {
+-                disableConfigs.set(i, disableConfig);
+-                return;
+-            }
++            if (disableConfigs.get(i).name().equals(name)) return i;
+         }
+-        disableConfigs.add(disableConfig);
++        return -1;
+     }
+ 
+     private String generateDisableConfigName(String textureId) {
+@@ -625,7 +630,7 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private boolean disableConfigNameExists(String name) {
+-        return disableConfigs.stream().anyMatch(disableConfig -> disableConfig.name().equals(name));
++        return disableConfigIndex(name) >= 0;
+     }
+ 
+     private void loadAdjacentBindTarget(List<BindTarget> fixedTargetList, List<BindTarget> targetList, int deletedIndex) {
+@@ -665,10 +670,25 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private BindTarget genBindTarget() {
++        return genBindTarget(new ArrayList<>(disableConfigs));
++    }
++
++    // Preview edits to an existing entry without committing them on export or category changes.
++    private BindTarget genPreviewBindTarget() {
++        if (toggleCategoryButton.getValue() != Category.DISABLE || disabledIdField.getValue().isBlank())
++            return genBindTarget();
++        int index = disableConfigIndex(disabledNameField.getValue());
++        if (index < 0) return genBindTarget();
++        List<DisableConfig> preview = new ArrayList<>(disableConfigs);
++        preview.set(index, createDisableDraft());
++        return genBindTarget(preview);
++    }
++
++    private BindTarget genBindTarget(List<DisableConfig> configs) {
+         TargetConfig targetConfig = new TargetConfig(forwardUField.getNumber(), forwardVField.getNumber(), upwardUField.getNumber(), upwardVField.getNumber(), posUField.getNumber(), posVField.getNumber());
+         BindConfig bindConfig = new BindConfig(bindXButton.getValue() == 0, bindYButton.getValue() == 0, bindZButton.getValue() == 0, bindRotButton.getValue() == 0);
+         OffsetConfig offsets = new OffsetConfig(scaleField.getNumber(), offsetXPair.getNumber(), offsetYPair.getNumber(), offsetZPair.getNumber(), offsetPitchPair.getNumber(), offsetYawPair.getNumber(), offsetRollPair.getNumber());
+-        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, new ArrayList<>(disableConfigs));
++        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, configs);
+     }
+ 
+     private UVRectangleWidget addRectWidget(UVRectangleWidget rectWidget) {
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java
+index 684b8f5..eeb73c9 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java
+@@ -1,15 +1,16 @@
+ package com.xtracr.realcamera.mixin;
+ 
++import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
++import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+ import net.minecraft.util.Mth;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Redirect;
+ 
+ @Mixin(PlayerRenderer.class)
+ public abstract class MixinPlayerRenderer {
+-    @Redirect(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", at = @At(value = "INVOKE", target = "Ljava/lang/Math;acos(D)D"))
+-    private double realcamera$fixVanillaFallFlying(double n) {
+-        return Math.acos(Mth.clamp(n, -1.0, 1.0));
++    @WrapOperation(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", at = @At(value = "INVOKE", target = "Ljava/lang/Math;acos(D)D"))
++    private double realcamera$fixVanillaFallFlying(double n, Operation<Double> original) {
++        return original.call(Mth.clamp(n, -1.0, 1.0));
+     }
+ }
+diff --git old/common/src/main/resources/realcamera-common.mixins.json new/common/src/main/resources/realcamera-common.mixins.json
+index 7d6314f..f49abdb 100644
+--- old/common/src/main/resources/realcamera-common.mixins.json
++++ new/common/src/main/resources/realcamera-common.mixins.json
+@@ -1,5 +1,6 @@
+ {
+   "required": true,
++  "plugin": "com.xtracr.realcamera.compat.OptionalMixinPlugin",
+   "minVersion": "0.8.5",
+   "package": "com.xtracr.realcamera.mixin",
+   "compatibilityLevel": "JAVA_21",
+@@ -10,6 +11,7 @@
+     "MixinFishingHookRenderer",
+     "MixinGameRenderer",
+     "MixinGui",
++    "MixinIrisShadowRenderer",
+     "MixinItem",
+     "MixinItemInHandRenderer",
+     "MixinLevelRenderer",
+diff --git old/fabric/src/main/resources/fabric.mod.json new/fabric/src/main/resources/fabric.mod.json
+index 215e009..e1b9ac3 100644
+--- old/fabric/src/main/resources/fabric.mod.json
++++ new/fabric/src/main/resources/fabric.mod.json
+@@ -31,7 +31,7 @@
+   "depends": {
+     "fabricloader": "*",
+     "fabric-api": "*",
+-    "minecraft": "1.21.1",
++    "minecraft": "@MINECRAFT@",
+     "java": ">=21"
+   },
+   "recommends": {
+diff --git old/neoforge/src/main/resources/META-INF/neoforge.mods.toml new/neoforge/src/main/resources/META-INF/neoforge.mods.toml
+index b83a368..a3ac208 100644
+--- old/neoforge/src/main/resources/META-INF/neoforge.mods.toml
++++ new/neoforge/src/main/resources/META-INF/neoforge.mods.toml
+@@ -25,21 +25,21 @@ Make the camera more realistic in the first-person view.
+ [[dependencies.realcamera]]
+ modId = "neoforge"
+ type = "required"
+-versionRange = "[21,)"
++versionRange = "@LOADER_RANGE@"
+ ordering = "NONE"
+ side = "BOTH"
+ 
+ [[dependencies.realcamera]]
+ modId = "minecraft"
+ type = "required"
+-versionRange = "[1.21.1,21.2)"
++versionRange = "[@MINECRAFT@]"
+ ordering = "NONE"
+ side = "BOTH"
+ 
+ [[dependencies.realcamera]]
+ modId = "cloth_config"
+ type = "optional"
+-versionRange = "[15.0,)"
++versionRange = "@CLOTH_RANGE@"
+ ordering = "NONE"
+ side = "CLIENT"
+ [dependencies.realcamera.mc-publish]

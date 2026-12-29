@@ -1,0 +1,1261 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/KeyMappings.java new/common/src/main/java/com/xtracr/realcamera/KeyMappings.java
+index cc2070e..360329a 100644
+--- old/common/src/main/java/com/xtracr/realcamera/KeyMappings.java
++++ new/common/src/main/java/com/xtracr/realcamera/KeyMappings.java
+@@ -5,14 +5,14 @@ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.gui.ModelViewScreen;
+ import net.minecraft.client.KeyMapping;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ import java.util.HashMap;
+ import java.util.Map;
+ import java.util.function.Consumer;
+ 
+ public final class KeyMappings {
+-    public static final KeyMapping.Category GENERAL = new KeyMapping.Category(Identifier.fromNamespaceAndPath(RealCamera.FULL_ID, "general"));
++    public static final KeyMapping.Category GENERAL = new KeyMapping.Category(ResourceLocation.fromNamespaceAndPath(RealCamera.FULL_ID, "general"));
+     public static final KeyMapping MODEL_VIEW_SCREEN;
+     private static final Map<KeyMapping, Consumer<Minecraft>> KEY_MAPPINGS = new HashMap<>();
+ 
+diff --git old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+index 056a5f0..d4456c2 100644
+--- old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
++++ new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+@@ -19,7 +19,7 @@ import com.xtracr.realcamera.util.ReferenceFrame;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.SubmitNodeCollector;
+ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.phys.Vec3;
+@@ -32,7 +32,7 @@ public final class RealCameraCore {
+     private static ReferenceFrame smoothedCameraState = ReferenceFrame.IDENTITY;
+     private static ReferenceFrame lastCameraState = ReferenceFrame.IDENTITY;
+     @Nullable
+-    private static Identifier currentTarget = null;
++    private static ResourceLocation currentTarget = null;
+     private static boolean active = false, rendering = false;
+     private static int failureFrames = 0;
+ 
+@@ -44,7 +44,7 @@ public final class RealCameraCore {
+         return isActive() && rendering;
+     }
+ 
+-    public static @Nullable Identifier currentTarget() {
++    public static @Nullable ResourceLocation currentTarget() {
+         return currentTarget;
+     }
+ 
+diff --git old/common/src/main/java/com/xtracr/realcamera/api/BindingContext.java new/common/src/main/java/com/xtracr/realcamera/api/BindingContext.java
+index 50f3d64..4d4a6a7 100644
+--- old/common/src/main/java/com/xtracr/realcamera/api/BindingContext.java
++++ new/common/src/main/java/com/xtracr/realcamera/api/BindingContext.java
+@@ -4,7 +4,7 @@ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.config.binding.TargetConfig;
+ import com.xtracr.realcamera.util.ReferenceFrame;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -55,7 +55,7 @@ public final class BindingContext {
+     }
+ 
+     public BindingResult result(String path, ReferenceFrame frame) {
+-        return new BindingResult(Identifier.fromNamespaceAndPath(namespace, path), frame);
++        return new BindingResult(ResourceLocation.fromNamespaceAndPath(namespace, path), frame);
+     }
+ 
+     public record Target(String path, TargetConfig config) {
+diff --git old/common/src/main/java/com/xtracr/realcamera/api/BindingResult.java new/common/src/main/java/com/xtracr/realcamera/api/BindingResult.java
+index e99e27f..99fc2a6 100644
+--- old/common/src/main/java/com/xtracr/realcamera/api/BindingResult.java
++++ new/common/src/main/java/com/xtracr/realcamera/api/BindingResult.java
+@@ -1,14 +1,14 @@
+ package com.xtracr.realcamera.api;
+ 
+ import com.xtracr.realcamera.util.ReferenceFrame;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ import java.util.Objects;
+ 
+ /**
+  * A successful, unadjusted frame relative to the camera entity's render origin.
+  */
+-public record BindingResult(Identifier id, ReferenceFrame referenceFrame) {
++public record BindingResult(ResourceLocation id, ReferenceFrame referenceFrame) {
+     public BindingResult {
+         Objects.requireNonNull(id);
+         Objects.requireNonNull(referenceFrame);
+diff --git old/common/src/main/java/com/xtracr/realcamera/api/RealCameraAPI.java new/common/src/main/java/com/xtracr/realcamera/api/RealCameraAPI.java
+index 03e9c02..b140678 100644
+--- old/common/src/main/java/com/xtracr/realcamera/api/RealCameraAPI.java
++++ new/common/src/main/java/com/xtracr/realcamera/api/RealCameraAPI.java
+@@ -6,7 +6,7 @@ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.util.CrosshairUtil;
+ import com.xtracr.realcamera.util.ReferenceFrame;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.world.phys.Vec3;
+ import org.jetbrains.annotations.ApiStatus;
+ import org.joml.Matrix3fc;
+@@ -69,7 +69,7 @@ public final class RealCameraAPI {
+     @ApiStatus.Experimental
+     public static void register(String namespace, int priority, BindingProvider provider) {
+         // Validate the namespace using Minecraft's own error messages; "head" is only a valid placeholder path.
+-        Identifier.fromNamespaceAndPath(namespace, "head");
++        ResourceLocation.fromNamespaceAndPath(namespace, "head");
+         Objects.requireNonNull(provider);
+         register(priority, (client, partialTicks) -> {
+             BindingResult result = provider.compute(new BindingContext(namespace, client, partialTicks));
+diff --git old/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java new/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java
+index 4dd6eee..48f68b9 100644
+--- old/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java
++++ new/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java
+@@ -3,7 +3,7 @@ package com.xtracr.realcamera.compat;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.config.ConfigFile;
+ import net.minecraft.core.registries.BuiltInRegistries;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.tags.TagKey;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.LivingEntity;
+@@ -75,7 +75,7 @@ public final class DisableHelper {
+     public static boolean matchesItemPattern(Item item, String pattern) {
+         if (pattern.startsWith("#")) {
+             String tagId = pattern.substring(1);
+-            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), Identifier.parse(tagId));
++            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), ResourceLocation.parse(tagId));
+             return BuiltInRegistries.ITEM.get(itemTag)
+                     .map(tag -> tag.contains(BuiltInRegistries.ITEM.wrapAsHolder(item)))
+                     .orElse(false);
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/BindTarget.java new/common/src/main/java/com/xtracr/realcamera/config/BindTarget.java
+index 1084e0a..bef055d 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/BindTarget.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/BindTarget.java
+@@ -5,7 +5,7 @@ import com.xtracr.realcamera.config.binding.OffsetConfig;
+ import com.xtracr.realcamera.config.binding.RenderConfig;
+ import com.xtracr.realcamera.config.binding.TargetConfig;
+ import com.xtracr.realcamera.config.binding.UVRectangle;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ import java.util.List;
+ 
+@@ -13,17 +13,17 @@ import java.util.List;
+  * Combines a path's data for editing and sharing; runtime solving uses TargetConfig only.
+  */
+ public record BindTarget(
+-        Identifier id,
++        ResourceLocation id,
+         TargetConfig targetConfig,
+         RenderConfig renderConfig,
+         OffsetConfig offsets,
+         @Deprecated int priority
+ ) {
+-    public BindTarget(Identifier id, TargetConfig targetConfig, RenderConfig renderConfig, OffsetConfig offsets) {
++    public BindTarget(ResourceLocation id, TargetConfig targetConfig, RenderConfig renderConfig, OffsetConfig offsets) {
+         this(id, targetConfig, renderConfig, offsets, defaultPriority(id));
+     }
+ 
+-    public static int defaultPriority(Identifier id) {
++    public static int defaultPriority(ResourceLocation id) {
+         if (!id.getNamespace().equals(RealCamera.MOD_ID)) return 0;
+         return switch (id.getPath()) {
+             case "minecraft_head", "skin_head" -> 5;
+@@ -32,7 +32,7 @@ public record BindTarget(
+         };
+     }
+ 
+-    public static BindTarget blank(Identifier id) {
++    public static BindTarget blank(ResourceLocation id) {
+         return new BindTarget(id, TargetConfig.EMPTY, new RenderConfig(), new OffsetConfig());
+     }
+ 
+@@ -57,6 +57,6 @@ public record BindTarget(
+         render.setDisableConfigs(List.of(
+                 new RenderConfig.DisableConfig("player_head", textureId, false, List.of(new UVRectangle(0, 0, 1.0f, 0.25f))),
+                 new RenderConfig.DisableConfig("dragon_head", "minecraft:textures/entity/enderdragon/dragon.png", true, List.of())));
+-        return new BindTarget(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, path), target, render, offsets);
++        return new BindTarget(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, path), target, render, offsets);
+     }
+ }
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/BindTargetStore.java new/common/src/main/java/com/xtracr/realcamera/config/BindTargetStore.java
+index f04a202..2bd92f5 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/BindTargetStore.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/BindTargetStore.java
+@@ -5,7 +5,7 @@ import com.xtracr.realcamera.RealCamera;
+ import com.xtracr.realcamera.config.binding.OffsetConfig;
+ import com.xtracr.realcamera.config.binding.RenderConfig;
+ import com.xtracr.realcamera.config.binding.TargetConfig;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.io.IOException;
+@@ -22,9 +22,9 @@ public final class BindTargetStore {
+     private @Nullable List<BindTarget> ordered;
+     private final Gson gson;
+     private final Path directory;
+-    private final Map<Identifier, BindTarget> targets = new LinkedHashMap<>();
++    private final Map<ResourceLocation, BindTarget> targets = new LinkedHashMap<>();
+     /** Content last written for each target, so that {@link #save()} only touches files that changed. */
+-    private final Map<Identifier, String> persisted = new HashMap<>();
++    private final Map<ResourceLocation, String> persisted = new HashMap<>();
+ 
+     public BindTargetStore(Gson gson, Path directory) {
+         this.gson = gson;
+@@ -84,7 +84,7 @@ public final class BindTargetStore {
+             if (write(path, content)) persisted.put(target.id(), content);
+             else success = false;
+         }
+-        for (Identifier id : List.copyOf(persisted.keySet())) {
++        for (ResourceLocation id : List.copyOf(persisted.keySet())) {
+             if (targets.containsKey(id)) continue;
+             Path path = pathOf(id);
+             if (path != null) delete(path);
+@@ -93,11 +93,11 @@ public final class BindTargetStore {
+         return success;
+     }
+ 
+-    public @Nullable BindTarget find(Identifier id) {
++    public @Nullable BindTarget find(ResourceLocation id) {
+         return targets.get(id);
+     }
+ 
+-    public BindTarget get(Identifier id) {
++    public BindTarget get(ResourceLocation id) {
+         BindTarget target = targets.get(id);
+         if (target == null) {
+             target = emptyTarget(id);
+@@ -106,11 +106,11 @@ public final class BindTargetStore {
+         return target;
+     }
+ 
+-    public OffsetConfig offsets(Identifier id) {
++    public OffsetConfig offsets(ResourceLocation id) {
+         return get(id).offsets();
+     }
+ 
+-    public RenderConfig renderConfig(Identifier id) {
++    public RenderConfig renderConfig(ResourceLocation id) {
+         return get(id).renderConfig();
+     }
+ 
+@@ -146,13 +146,13 @@ public final class BindTargetStore {
+         }
+     }
+ 
+-    public boolean remove(Identifier id) {
++    public boolean remove(ResourceLocation id) {
+         ordered = null;
+         return targets.remove(id) != null;
+     }
+ 
+     private void loadFile(Path path) {
+-        Identifier id = idOf(path);
++        ResourceLocation id = idOf(path);
+         if (id == null) {
+             RealCamera.LOGGER.warn("Skipping binding target file with an unsupported name: {}", path);
+             return;
+@@ -177,7 +177,7 @@ public final class BindTargetStore {
+     }
+ 
+     /** Each part must have a unique, portable representation on disk. */
+-    public static boolean canPersist(Identifier id) {
++    public static boolean canPersist(ResourceLocation id) {
+         if (!validSegment(id.getNamespace())) return false;
+         for (String segment : id.getPath().split("/", -1)) {
+             if (!validSegment(segment)) return false;
+@@ -190,12 +190,12 @@ public final class BindTargetStore {
+                 && !DEVICE.matcher(segment).matches();
+     }
+ 
+-    private @Nullable Path pathOf(Identifier id) {
++    private @Nullable Path pathOf(ResourceLocation id) {
+         if (!canPersist(id)) return null;
+         return directory.resolve(id.getNamespace()).resolve(id.getPath() + EXTENSION);
+     }
+ 
+-    private @Nullable Identifier idOf(Path path) {
++    private @Nullable ResourceLocation idOf(Path path) {
+         Path relative = directory.relativize(path);
+         int count = relative.getNameCount();
+         if (count < 2) return null;
+@@ -207,7 +207,7 @@ public final class BindTargetStore {
+             builder.append(i == count - 1 ? name.substring(0, name.length() - EXTENSION.length()) : name);
+         }
+         String targetPath = builder.toString();
+-        Identifier id = Identifier.tryParse(namespace + ":" + targetPath);
++        ResourceLocation id = ResourceLocation.tryParse(namespace + ":" + targetPath);
+         if (id == null || !id.getNamespace().equals(namespace) || !id.getPath().equals(targetPath)) return null;
+         return id;
+     }
+@@ -237,7 +237,7 @@ public final class BindTargetStore {
+         }
+     }
+ 
+-    private static BindTarget emptyTarget(Identifier id) {
++    private static BindTarget emptyTarget(ResourceLocation id) {
+         return new BindTarget(id, TargetConfig.EMPTY, new RenderConfig(), new OffsetConfig(), BindTarget.defaultPriority(id));
+     }
+ 
+@@ -255,7 +255,7 @@ public final class BindTargetStore {
+             return new TargetFile(target.targetConfig(), target.offsets(), target.renderConfig(), target.priority());
+         }
+ 
+-        private BindTarget toBindTarget(Identifier id) {
++        private BindTarget toBindTarget(ResourceLocation id) {
+             offsets.clamp();
+             return new BindTarget(id, target, render, offsets, priority);
+         }
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java new/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
+index 7d834e3..c175e07 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
+@@ -7,7 +7,7 @@ import com.google.gson.stream.JsonWriter;
+ import com.xtracr.realcamera.RealCamera;
+ import com.xtracr.realcamera.config.codec.ConfigFileMigrator;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.io.BufferedReader;
+@@ -22,7 +22,7 @@ public final class ConfigFile {
+     private static final String FILE_NAME = RealCamera.MOD_ID + ".json";
+     private static final Gson GSON = new GsonBuilder()
+             .setPrettyPrinting()
+-            .registerTypeAdapter(Identifier.class, new IdentifierTypeAdapter().nullSafe())
++            .registerTypeAdapter(ResourceLocation.class, new ResourceLocationTypeAdapter().nullSafe())
+             .create();
+     private static final Supplier<Path> configDirectory = Suppliers.memoize(ConfigFile::getConfigDirectory);
+     private static final Supplier<BindTargetStore> bindTargetStore = Suppliers.memoize(
+@@ -88,15 +88,15 @@ public final class ConfigFile {
+         return configDir.toPath();
+     }
+ 
+-    private static class IdentifierTypeAdapter extends TypeAdapter<Identifier> {
++    private static class ResourceLocationTypeAdapter extends TypeAdapter<ResourceLocation> {
+         @Override
+-        public void write(JsonWriter out, Identifier value) throws IOException {
++        public void write(JsonWriter out, ResourceLocation value) throws IOException {
+             out.value(value.toString());
+         }
+ 
+         @Override
+-        public Identifier read(JsonReader in) throws IOException {
+-            return Identifier.parse(in.nextString());
++        public ResourceLocation read(JsonReader in) throws IOException {
++            return ResourceLocation.parse(in.nextString());
+         }
+     }
+ }
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/codec/CodecDispatcher.java new/common/src/main/java/com/xtracr/realcamera/config/codec/CodecDispatcher.java
+index 19e9d8f..4928075 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/codec/CodecDispatcher.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/codec/CodecDispatcher.java
+@@ -4,21 +4,21 @@ import com.mojang.serialization.DataResult;
+ import com.xtracr.realcamera.config.BindTarget;
+ import io.netty.buffer.ByteBuf;
+ import io.netty.buffer.Unpooled;
+-import it.unimi.dsi.fastutil.shorts.Short2ReferenceMap;
+ import net.minecraft.network.codec.StreamDecoder;
+ 
+ import java.io.ByteArrayInputStream;
+ import java.io.ByteArrayOutputStream;
+ import java.util.Base64;
++import java.util.Map;
+ import java.util.zip.Deflater;
+ import java.util.zip.DeflaterOutputStream;
+ import java.util.zip.InflaterInputStream;
+ 
+ public final class CodecDispatcher {
+     static final short CURRENT_VERSION = 710;
+-    static final Short2ReferenceMap<StreamDecoder<ByteBuf, BindTarget>> CODECS = Short2ReferenceMap.ofEntries(
+-            Short2ReferenceMap.entry((short) 703, ConfigDecoder703::decode),
+-            Short2ReferenceMap.entry(CURRENT_VERSION, ConfigCodec.CODEC)
++    static final Map<Short, StreamDecoder<ByteBuf, BindTarget>> CODECS = Map.ofEntries(
++            Map.entry((short) 703, ConfigDecoder703::decode),
++            Map.entry(CURRENT_VERSION, ConfigCodec.CODEC)
+     );
+ 
+     public static BindTarget readWithVersion(ByteBuf buffer) {
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigCodec.java new/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigCodec.java
+index 3456ca3..5f68725 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigCodec.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigCodec.java
+@@ -8,7 +8,7 @@ import com.xtracr.realcamera.config.binding.UVRectangle;
+ import io.netty.buffer.ByteBuf;
+ import net.minecraft.network.codec.ByteBufCodecs;
+ import net.minecraft.network.codec.StreamCodec;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ import java.util.List;
+ 
+@@ -62,7 +62,7 @@ public final class ConfigCodec {
+             DISABLE_CONFIGS, RenderConfig::disableConfigs,
+             RenderConfig::new);
+     static final StreamCodec<ByteBuf, BindTarget> CODEC = StreamCodec.composite(
+-            ByteBufCodecs.STRING_UTF8.map(Identifier::parse, Identifier::toString), BindTarget::id,
++            ByteBufCodecs.STRING_UTF8.map(ResourceLocation::parse, ResourceLocation::toString), BindTarget::id,
+             TARGET_CONFIG_CODEC, BindTarget::targetConfig,
+             RENDER_CONFIG_CODEC, BindTarget::renderConfig,
+             OFFSET_CONFIG_CODEC, BindTarget::offsets,
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigDecoder703.java new/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigDecoder703.java
+index 5fe3db5..0a919be 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigDecoder703.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigDecoder703.java
+@@ -8,7 +8,7 @@ import com.xtracr.realcamera.config.binding.RenderConfig;
+ import com.xtracr.realcamera.config.binding.TargetConfig;
+ import io.netty.buffer.ByteBuf;
+ import net.minecraft.network.codec.ByteBufCodecs;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ import java.nio.charset.StandardCharsets;
+ import java.util.HexFormat;
+@@ -27,9 +27,9 @@ public final class ConfigDecoder703 {
+         return new BindTarget(id, id.getNamespace().equals("legacy") ? TargetConfig.EMPTY : target, render, offsets, priority);
+     }
+ 
+-    public static Identifier legacyId(String name) {
+-        if ("LEGACY_MODE".equals(name)) return Identifier.fromNamespaceAndPath("legacy", "head");
+-        Identifier id = Identifier.tryParse(RealCamera.MOD_ID + ":" + name);
++    public static ResourceLocation legacyId(String name) {
++        if ("LEGACY_MODE".equals(name)) return ResourceLocation.fromNamespaceAndPath("legacy", "head");
++        ResourceLocation id = ResourceLocation.tryParse(RealCamera.MOD_ID + ":" + name);
+         // Reserve the encoded prefix so a literal old name cannot collide with an encoded one.
+         if (id != null && !name.startsWith("imported_") && BindTargetStore.canPersist(id)) return id;
+         String hex = HexFormat.of().formatHex(name.getBytes(StandardCharsets.UTF_8));
+@@ -38,6 +38,6 @@ public final class ConfigDecoder703 {
+             if (i > 0) path.append('/');
+             path.append(hex, i, Math.min(i + 220, hex.length()));
+         }
+-        return Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, path.toString());
++        return ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, path.toString());
+     }
+ }
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigFileMigrator.java new/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigFileMigrator.java
+index 47721e4..6110018 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigFileMigrator.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/codec/ConfigFileMigrator.java
+@@ -9,7 +9,7 @@ import com.xtracr.realcamera.config.BindTargetStore;
+ import com.xtracr.realcamera.config.binding.OffsetConfig;
+ import com.xtracr.realcamera.config.binding.RenderConfig;
+ import com.xtracr.realcamera.config.binding.TargetConfig;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.util.ArrayList;
+@@ -46,7 +46,7 @@ public final class ConfigFileMigrator {
+                 if (!element.isJsonObject()) continue;
+                 JsonObject old = element.getAsJsonObject();
+                 if (!old.has("name") || old.get("name").isJsonNull()) continue;
+-                Identifier id = ConfigDecoder703.legacyId(old.get("name").getAsString());
++                ResourceLocation id = ConfigDecoder703.legacyId(old.get("name").getAsString());
+                 targets.add(new BindTarget(id, readTargetConfig(old, id, gson),
+                         readRenderConfig(old, gson), readOffsets(old, gson), readPriority(old, id)));
+             }
+@@ -54,7 +54,7 @@ public final class ConfigFileMigrator {
+         return targets;
+     }
+ 
+-    private static TargetConfig readTargetConfig(JsonObject old, Identifier id, Gson gson) {
++    private static TargetConfig readTargetConfig(JsonObject old, ResourceLocation id, Gson gson) {
+         if (id.getNamespace().equals("legacy")) return TargetConfig.EMPTY;
+         if (!old.has("targetConfig") || !old.get("targetConfig").isJsonObject()) return TargetConfig.EMPTY;
+         if (!old.has("textureId") || old.get("textureId").isJsonNull()) return TargetConfig.EMPTY;
+@@ -83,7 +83,7 @@ public final class ConfigFileMigrator {
+         return config == null ? new RenderConfig() : config;
+     }
+ 
+-    private static int readPriority(JsonObject old, Identifier id) {
++    private static int readPriority(JsonObject old, ResourceLocation id) {
+         return old.has("priority") && !old.get("priority").isJsonNull()
+                 ? old.get("priority").getAsInt() : BindTarget.defaultPriority(id);
+     }
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java new/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java
+index 7e9ed4e..535d138 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java
+@@ -17,8 +17,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiGraphics;
+ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+-import net.minecraft.client.renderer.rendertype.RenderType;
+-import net.minecraft.client.renderer.rendertype.RenderTypes;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.phys.Vec3;
+ import org.joml.Matrix4fc;
+@@ -32,7 +31,7 @@ import java.util.Set;
+ 
+ public final class ModelAnalyser {
+     private static final MultiVertexCatcher vertexCatcher = MultiVertexCatcher.create();
+-    private static final Set<RenderType> UNFOCUSABLE_RENDER_TYPES = ImmutableSet.of(RenderTypes.armorEntityGlint(), RenderTypes.glintTranslucent(), RenderTypes.glint(), RenderTypes.entityGlint());
++    private static final Set<RenderType> UNFOCUSABLE_RENDER_TYPES = ImmutableSet.of(RenderType.armorEntityGlint(), RenderType.glintTranslucent(), RenderType.glint(), RenderType.entityGlint());
+     private static final int PLANE_ARGB = 0x6F3333CC, FORWARD_ARGB = 0xFF00CC00, UPWARD_ARGB = 0xFFCC0000, LEFT_ARGB = 0xFF0000CC, FOCUSED_ARGB = 0x4FFFFFFF;
+     private static final int Z_QUAD = GuiCulledModelsRenderer.MAX_Z + 10, Z_LINE = Z_QUAD + 10;
+     private final List<Primitive> focusedPolyhedron = new ArrayList<>();
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+index 4a5c5e8..76017dd 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+@@ -34,12 +34,13 @@ import net.minecraft.client.gui.layouts.GridLayout;
+ import net.minecraft.client.gui.layouts.LayoutSettings;
+ import net.minecraft.client.gui.narration.NarrationElementOutput;
+ import net.minecraft.client.gui.navigation.ScreenRectangle;
++import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.screens.Screen;
+ import net.minecraft.client.input.KeyEvent;
+ import net.minecraft.client.input.MouseButtonEvent;
+ import net.minecraft.network.chat.CommonComponents;
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.entity.LivingEntity;
+ import net.minecraft.world.phys.Vec2;
+@@ -56,7 +57,7 @@ public final class ModelViewScreen extends Screen {
+     private static final int SIDE_PANEL_BG = 0xFF444444, CENTER_PANEL_BG = 0xFF222222;
+     private static final int DEFAULT_SCALE = 80, MIN_SCALE = 16, MAX_SCALE = 1024;
+     private static final int CONFIG_NAME_MAX_LENGTH = 20;
+-    private static final Identifier LEGACY_TARGET = Identifier.fromNamespaceAndPath("legacy", "head");
++    private static final ResourceLocation LEGACY_TARGET = ResourceLocation.fromNamespaceAndPath("legacy", "head");
+     private final int widgetWidth = 42, widgetHeight = 18, wideWidgetWidth = widgetWidth * 2 + 4, compactWidgetWidth = widgetWidth * 2 - 18;
+     private int x, y, xSize, ySize, middleWidth, page = 0;
+     private InputConstants.Key modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
+@@ -73,13 +74,13 @@ public final class ModelViewScreen extends Screen {
+     private Primitive[] focusedPolyhedron = new Primitive[0];
+     @Nullable
+     private UVRectangleWidget focusedRectWidget;
+-    private final StringWidget rectWidgetsSizeWidget = new StringWidget(widgetWidth - 22, widgetHeight, CommonComponents.EMPTY, font);
++    private final StringWidget rectWidgetsSizeWidget = new StringWidget(widgetWidth - 22, widgetHeight, CommonComponents.EMPTY, Minecraft.getInstance().font);
+     private final EditBox pathField = createTextField(wideWidgetWidth, 1024);
+     private final EditBox textureIdField = createTextField(wideWidgetWidth, 1024);
+     private final EditBox disabledNameField = createTextField(compactWidgetWidth, CONFIG_NAME_MAX_LENGTH);
+     private final EditBox disabledIdField = createTextField(wideWidgetWidth, 1024);
+-    private final NumberField<Integer> priorityField = NumberField.ofInt(font, widgetWidth - 2, widgetHeight - 2, 0, null);
+-    private final NumberField<Integer> focusedRectWidgetNumberField = NumberField.ofInt(font, widgetWidth - 2, widgetHeight - 2, 0, null).setMin(0);
++    private final NumberField<Integer> priorityField = NumberField.ofInt(Minecraft.getInstance().font, widgetWidth - 2, widgetHeight - 2, 0, null);
++    private final NumberField<Integer> focusedRectWidgetNumberField = NumberField.ofInt(Minecraft.getInstance().font, widgetWidth - 2, widgetHeight - 2, 0, null).setMin(0);
+     private final NumberField<Float> forwardUField = createFloatField(widgetWidth, 0);
+     private final NumberField<Float> forwardVField = createFloatField(widgetWidth, 0);
+     private final NumberField<Float> upwardUField = createFloatField(widgetWidth, 0);
+@@ -100,12 +101,12 @@ public final class ModelViewScreen extends Screen {
+     private final CycleIconButton bindRotButton = new CycleIconButton(16, 16, 1, 2);
+     private final DoubleSlider entityPitchSlider = createSlider("pitch", wideWidgetWidth, -90.0, 90.0);
+     private final DoubleSlider entityYawSlider = createSlider("yaw", wideWidgetWidth, -60.0, 60.0);
+-    private final NumberWidgetPair offsetXPair = new NumberWidgetPair(font, "offsetX", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+-    private final NumberWidgetPair offsetYPair = new NumberWidgetPair(font, "offsetY", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+-    private final NumberWidgetPair offsetZPair = new NumberWidgetPair(font, "offsetZ", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+-    private final NumberWidgetPair offsetPitchPair = new NumberWidgetPair(font, "pitch", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
+-    private final NumberWidgetPair offsetYawPair = new NumberWidgetPair(font, "yaw", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
+-    private final NumberWidgetPair offsetRollPair = new NumberWidgetPair(font, "roll", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
++    private final NumberWidgetPair offsetXPair = new NumberWidgetPair(Minecraft.getInstance().font, "offsetX", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
++    private final NumberWidgetPair offsetYPair = new NumberWidgetPair(Minecraft.getInstance().font, "offsetY", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
++    private final NumberWidgetPair offsetZPair = new NumberWidgetPair(Minecraft.getInstance().font, "offsetZ", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
++    private final NumberWidgetPair offsetPitchPair = new NumberWidgetPair(Minecraft.getInstance().font, "pitch", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
++    private final NumberWidgetPair offsetYawPair = new NumberWidgetPair(Minecraft.getInstance().font, "yaw", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
++    private final NumberWidgetPair offsetRollPair = new NumberWidgetPair(Minecraft.getInstance().font, "roll", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
+     private final List<DisableConfig> disableConfigs = new ArrayList<>();
+     private final RenderConfig previewRenderConfig = new RenderConfig();
+     private final List<UVRectangleWidget> rectWidgets = new ArrayList<>();
+@@ -160,10 +161,10 @@ public final class ModelViewScreen extends Screen {
+         modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
+         initWidgets(page);
+         if (!initialized) {
+-            Identifier id = RealCameraCore.currentTarget();
++            ResourceLocation id = RealCameraCore.currentTarget();
+             List<BindTarget> targets = visibleTargets();
+             loadBindTarget(targets.stream().filter(target -> Objects.equals(target.id(), id)).findFirst()
+-                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "new")) : targets.getFirst()));
++                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "new")) : targets.getFirst()));
+         }
+         initialized = true;
+     }
+@@ -248,25 +249,25 @@ public final class ModelViewScreen extends Screen {
+                         vMaxField.setNumber(focusedRectWidget.vMax);
+                     }
+                 }).setTooltip(createTooltip("focusedRectangleNumber"));
+-                addRenderableWidget(new StringWidget(x + 4 + widgetWidth + 3, y + 4 + (widgetHeight + 2) * 3, 6, widgetHeight, LocUtil.literal("/"), font));
++                addRenderableWidget(new StringWidget(x + 4 + widgetWidth + 3, y + 4 + (widgetHeight + 2) * 3, 6, widgetHeight, LocUtil.literal("/"), Minecraft.getInstance().font));
+                 rectWidgetsSizeWidget.setPosition(x + 4 + widgetWidth + 5 + font.width("/"), y + 4 + (widgetHeight + 2) * 3);
+                 rectWidgetsSizeWidget.setMessage(LocUtil.literal(String.valueOf(rectWidgets.size())));
+                 addRenderableWidget(rectWidgetsSizeWidget);
+                 rows.addChild(new SimpleIconButton(48, 0, ignored -> deleteFocusedRectWidget()), grid.newCellSettings().padding(5 + widgetWidth - 18, 3, 1, 1))
+                         .setTooltip(createTooltip("deleteSelectedRectangle"));
+-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMin:"), font));
++                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMin:"), Minecraft.getInstance().font));
+                 rows.addChild(uMinField, offsetXSettings).setOnValueChange(f -> {
+                     if (focusedRectWidget != null) focusedRectWidget.uMin = f;
+                 });
+-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMin:"), font));
++                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMin:"), Minecraft.getInstance().font));
+                 rows.addChild(vMinField, offsetXSettings).setOnValueChange(f -> {
+                     if (focusedRectWidget != null) focusedRectWidget.vMin = f;
+                 });
+-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMax:"), font));
++                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMax:"), Minecraft.getInstance().font));
+                 rows.addChild(uMaxField, offsetXSettings).setOnValueChange(f -> {
+                     if (focusedRectWidget != null) focusedRectWidget.uMax = f;
+                 });
+-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMax:"), font));
++                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMax:"), Minecraft.getInstance().font));
+                 rows.addChild(vMaxField, offsetXSettings).setOnValueChange(f -> {
+                     if (focusedRectWidget != null) focusedRectWidget.vMax = f;
+                 });
+@@ -279,7 +280,7 @@ public final class ModelViewScreen extends Screen {
+                 return;
+             }
+             if (draftId() == null) {
+-                button.setTooltip(createTooltip("invalidIdentifier"));
++                button.setTooltip(createTooltip("invalidResourceLocation"));
+                 return;
+             }
+             if (hasTargetDefinition && textureIdField.getValue().isBlank()) {
+@@ -372,7 +373,7 @@ public final class ModelViewScreen extends Screen {
+         final int pages = (size - 1) / widgetsPerPage + 1;
+         addRenderableWidget(new SimpleIconButton(x + (xSize + middleWidth) / 2 + 8, y + ySize - 20, 16, 16, 16, 0, ignored -> initWidgets((page - 1 + pages) % pages)));
+         Component pageInfoText = LocUtil.literal((page + 1) + " / " + pages);
+-        addRenderableWidget(new StringWidget(x + (3 * xSize + middleWidth) / 4 + 2 - font.width(pageInfoText) / 2, y + ySize - 20, font.width(pageInfoText), widgetHeight, pageInfoText, font));
++        addRenderableWidget(new StringWidget(x + (3 * xSize + middleWidth) / 4 + 2 - font.width(pageInfoText) / 2, y + ySize - 20, font.width(pageInfoText), widgetHeight, pageInfoText, Minecraft.getInstance().font));
+         addRenderableWidget(new SimpleIconButton(x + xSize - 21, y + ySize - 20, 16, 16, 32, 0, ignored -> initWidgets((page + 1) % pages)));
+     }
+ 
+@@ -675,7 +676,7 @@ public final class ModelViewScreen extends Screen {
+ 
+     private void loadAdjacentBindTarget(int deletedIndex) {
+         List<BindTarget> targets = visibleTargets();
+-        loadBindTarget(targets.isEmpty() ? BindTarget.blank(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "new"))
++        loadBindTarget(targets.isEmpty() ? BindTarget.blank(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "new"))
+                 : targets.get(Math.min(deletedIndex, targets.size() - 1)));
+     }
+ 
+@@ -737,14 +738,14 @@ public final class ModelViewScreen extends Screen {
+         offsets.bindY = bindYButton.getValue() == 0;
+         offsets.bindZ = bindZButton.getValue() == 0;
+         offsets.bindRotation = bindRotButton.getValue() == 0;
+-        Identifier id = draftId();
+-        if (id == null) id = Identifier.fromNamespaceAndPath(targetNamespace, "new");
++        ResourceLocation id = draftId();
++        if (id == null) id = ResourceLocation.fromNamespaceAndPath(targetNamespace, "new");
+         return new BindTarget(id, targetConfig, new RenderConfig(depthField.getNumber(), configs), offsets, priorityField.getNumber());
+     }
+ 
+-    private @Nullable Identifier draftId() {
++    private @Nullable ResourceLocation draftId() {
+         String path = pathField.getValue();
+-        return Identifier.tryParse(targetNamespace + ":" + path);
++        return ResourceLocation.tryParse(targetNamespace + ":" + path);
+     }
+ 
+     private UVRectangleWidget addRectWidget(UVRectangleWidget rectWidget) {
+@@ -772,7 +773,7 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private <T> CycleButton.Builder<T> createCyclingButtonBuilder(Map<T, Component> messages, T defaultValue) {
+-        return new CycleButton.Builder<>(messages::get, () -> defaultValue).withValues(messages.keySet());
++        return new CycleButton.Builder<T>(messages::get).withValues(messages.keySet()).withInitialValue(defaultValue);
+     }
+ 
+     private DoubleSlider createSlider(String key, int width, double min, double max) {
+@@ -780,11 +781,11 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private NumberField<Float> createFloatField(int width, float defaultValue) {
+-        return NumberField.ofFloat(font, width - 2, widgetHeight - 2, defaultValue, null).setMax(1.0f).setMin(0f);
++        return NumberField.ofFloat(Minecraft.getInstance().font, width - 2, widgetHeight - 2, defaultValue, null).setMax(1.0f).setMin(0f);
+     }
+ 
+     private EditBox createTextField(int width, int maxLength) {
+-        EditBox editBox = new EditBox(font, 0, 0, width - 2, widgetHeight - 2, CommonComponents.EMPTY);
++        EditBox editBox = new EditBox(Minecraft.getInstance().font, 0, 0, width - 2, widgetHeight - 2, CommonComponents.EMPTY);
+         editBox.setMaxLength(maxLength);
+         return editBox;
+     }
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/components/CycleIconButton.java new/common/src/main/java/com/xtracr/realcamera/gui/components/CycleIconButton.java
+index e67fff5..a43d900 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/components/CycleIconButton.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/components/CycleIconButton.java
+@@ -6,14 +6,14 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
+ import net.minecraft.client.input.InputWithModifiers;
+ import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.network.chat.CommonComponents;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import org.jspecify.annotations.NonNull;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.util.function.IntConsumer;
+ 
+ public class CycleIconButton extends AbstractButton {
+-    protected final Identifier texture;
++    protected final ResourceLocation texture;
+     protected final int textureWidth, textureHeight, u, v, vOffset, size;
+     @Nullable
+     private IntConsumer onValueChange;
+@@ -27,7 +27,7 @@ public class CycleIconButton extends AbstractButton {
+         this(x, y, width, height, u, v, height, value, size, SimpleIconButton.ICON_TEXTURE, 256, 256);
+     }
+ 
+-    public CycleIconButton(int x, int y, int width, int height, int u, int v, int vOffset, int value, int size, Identifier texture, int textureWidth, int textureHeight) {
++    public CycleIconButton(int x, int y, int width, int height, int u, int v, int vOffset, int value, int size, ResourceLocation texture, int textureWidth, int textureHeight) {
+         super(x, y, width, height, CommonComponents.EMPTY);
+         this.u = u;
+         this.v = v;
+@@ -60,10 +60,10 @@ public class CycleIconButton extends AbstractButton {
+     }
+ 
+     @Override
+-    public void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
++    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+         graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF646464);
+         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), u, v + value * vOffset, width, height, textureWidth, textureHeight);
+-        if (isHoveredOrFocused()) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFFFFF);
++        if (isHoveredOrFocused()) graphics.submitOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFFFFF);
+     }
+ 
+     @Override
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/components/DoubleSlider.java new/common/src/main/java/com/xtracr/realcamera/gui/components/DoubleSlider.java
+index a673374..9b941b1 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/components/DoubleSlider.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/components/DoubleSlider.java
+@@ -22,7 +22,8 @@ public class DoubleSlider extends AbstractSliderButton {
+     }
+ 
+     public void setNumber(double value) {
+-        setValue((value - min) / (max - min));
++        this.value = Mth.clamp((value - min) / (max - min), 0.0, 1.0);
++        updateMessage();
+     }
+ 
+     @Override
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java new/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java
+index 6dae978..0f6f103 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java
+@@ -5,11 +5,11 @@ import net.minecraft.client.gui.GuiGraphics;
+ import net.minecraft.client.gui.components.Button;
+ import net.minecraft.client.renderer.RenderPipelines;
+ import net.minecraft.network.chat.CommonComponents;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+ public class SimpleIconButton extends Button {
+-    public static final Identifier ICON_TEXTURE = Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "textures/gui/icon.png");
+-    protected final Identifier texture;
++    public static final ResourceLocation ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "textures/gui/icon.png");
++    protected final ResourceLocation texture;
+     protected final int textureWidth, textureHeight, u, v;
+ 
+     public SimpleIconButton(int u, int v, Button.OnPress onPress) {
+@@ -20,7 +20,7 @@ public class SimpleIconButton extends Button {
+         this(x, y, width, height, u, v, ICON_TEXTURE, 256, 256, onPress);
+     }
+ 
+-    public SimpleIconButton(int x, int y, int width, int height, int u, int v, Identifier texture, int textureWidth, int textureHeight, Button.OnPress onPress) {
++    public SimpleIconButton(int x, int y, int width, int height, int u, int v, ResourceLocation texture, int textureWidth, int textureHeight, Button.OnPress onPress) {
+         super(x, y, width, height, CommonComponents.EMPTY, onPress, DEFAULT_NARRATION);
+         this.textureWidth = textureWidth;
+         this.textureHeight = textureHeight;
+@@ -30,9 +30,9 @@ public class SimpleIconButton extends Button {
+     }
+ 
+     @Override
+-    public void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
++    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+         graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF646464);
+         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), u, v, width, height, textureWidth, textureHeight);
+-        if (isHoveredOrFocused()) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFFFFF);
++        if (isHoveredOrFocused()) graphics.submitOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFFFFF);
+     }
+ }
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java
+index a9beacf..68c2f57 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java
+@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.ClipContext;
+-import net.minecraft.world.level.Level;
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
+@@ -35,7 +35,7 @@ public abstract class MixinCamera {
+     private static final Vector3f LEFT = new Vector3f(-1.0F, 0.0F, 0.0F);
+     @Shadow
+     @Nullable
+-    private Level level;
++    private BlockGetter level;
+     @Shadow
+     @Nullable
+     private Entity entity;
+@@ -59,7 +59,7 @@ public abstract class MixinCamera {
+     private Quaternionf rotation;
+ 
+     @Inject(method = "setup", at = @At("RETURN"))
+-    private void realcamera$setupCamera(Level level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
++    private void realcamera$setupCamera(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
+         if (!RealCameraCore.isActive()) return;
+         ModConfig config = ConfigFile.config();
+         Vec3 startVec = position;
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java
+index 3e3cfae..31cf2b9 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java
+@@ -1,12 +1,22 @@
+ package com.xtracr.realcamera.mixin;
+ 
++import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
++import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
++import com.mojang.datafixers.util.Pair;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.compat.CompatibilityHelper;
+ import com.xtracr.realcamera.config.ConfigFile;
++import com.xtracr.realcamera.util.CrosshairUtil;
++import com.xtracr.realcamera.util.RaycastUtil;
+ import net.minecraft.client.Camera;
+ import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.GameRenderer;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.phys.AABB;
++import net.minecraft.world.phys.EntityHitResult;
++import net.minecraft.world.phys.Vec3;
++import org.jspecify.annotations.Nullable;
+ import org.spongepowered.asm.mixin.Final;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.Shadow;
+@@ -14,6 +24,8 @@ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
++import java.util.function.Predicate;
++
+ @Mixin(GameRenderer.class)
+ public abstract class MixinGameRenderer {
+     @Shadow
+@@ -23,12 +35,28 @@ public abstract class MixinGameRenderer {
+     @Final
+     private Camera mainCamera;
+ 
++    @WrapOperation(method = "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/ProjectileUtil;getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;"))
++    private @Nullable EntityHitResult realcamera$wrapGetEntityHitResult(Entity except, Vec3 from, Vec3 _to, AABB box, Predicate<Entity> matching, double maxValue, Operation<EntityHitResult> original, Entity cameraEntity, double blockInteractionRange, double entityInteractionRange, float partialTicks) {
++        if (!ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
++            double interactionRange = Math.max(blockInteractionRange, entityInteractionRange);
++            Pair<Vec3, Vec3> fromAndTo = RaycastUtil.getFromAndTo(cameraEntity, interactionRange * interactionRange, partialTicks);
++            Vec3 newFrom = fromAndTo.getFirst();
++            Vec3 newTo = fromAndTo.getSecond();
++            double sqDistance = newTo.distanceToSqr(newFrom);
++            AABB newBox = cameraEntity.getBoundingBox().expandTowards(newTo.subtract(newFrom)).inflate(1.0, 1.0, 1.0);
++            CrosshairUtil.capturedEntityHitResult = original.call(except, newFrom, newTo, newBox, matching, sqDistance);
++        } else {
++            CrosshairUtil.capturedEntityHitResult = original.call(except, from, _to, box, matching, maxValue);
++        }
++        return CrosshairUtil.capturedEntityHitResult;
++    }
++
+     @Inject(method = "render", at = @At("HEAD"))
+     private void realcamera$initialize(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+         RealCameraCore.initialize(minecraft, renderLevel);
+     }
+ 
+-    @Inject(method = "updateCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;ZZF)V"))
++    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"))
+     private void realcamera$atCameraUpdate(DeltaTracker deltaTracker, CallbackInfo ci) {
+         float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(true);
+         CompatibilityHelper.NEA_setDeltaTick(partialTicks);
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinLocalPlayer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinLocalPlayer.java
+index a8646b2..0b2ba94 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinLocalPlayer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinLocalPlayer.java
+@@ -1,55 +1,29 @@
+ package com.xtracr.realcamera.mixin;
+ 
+-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.datafixers.util.Pair;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.compat.DisableHelper;
+ import com.xtracr.realcamera.config.ConfigFile;
+-import com.xtracr.realcamera.util.CrosshairUtil;
+ import com.xtracr.realcamera.util.RaycastUtil;
+ import net.minecraft.client.multiplayer.ClientLevel;
+ import net.minecraft.client.player.AbstractClientPlayer;
+ import net.minecraft.client.player.LocalPlayer;
+-import net.minecraft.world.entity.Entity;
+-import net.minecraft.world.entity.projectile.ProjectileUtil;
+ import net.minecraft.world.level.ClipContext;
+-import net.minecraft.world.phys.AABB;
+-import net.minecraft.world.phys.EntityHitResult;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
+ import org.jspecify.annotations.NonNull;
+-import org.jspecify.annotations.Nullable;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+-import java.util.function.Predicate;
+-
+ @Mixin(LocalPlayer.class)
+ public abstract class MixinLocalPlayer extends AbstractClientPlayer {
+     public MixinLocalPlayer(ClientLevel world, GameProfile profile) {
+         super(world, profile);
+     }
+ 
+-    @WrapOperation(method = "pick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/ProjectileUtil;getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;"))
+-    private static @Nullable EntityHitResult realcamera$wrapGetEntityHitResult(Entity except, Vec3 from, Vec3 _to, AABB box, Predicate<Entity> matching, double maxValue, Operation<EntityHitResult> original, Entity cameraEntity, double blockInteractionRange, double entityInteractionRange, float partialTicks) {
+-        if (!ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
+-            double interactionRange = Math.max(blockInteractionRange, entityInteractionRange);
+-            Pair<Vec3, Vec3> fromAndTo = RaycastUtil.getFromAndTo(cameraEntity, interactionRange * interactionRange, partialTicks);
+-            Vec3 newFrom = fromAndTo.getFirst();
+-            Vec3 newTo = fromAndTo.getSecond();
+-            double sqDistance = newTo.distanceToSqr(newFrom);
+-            AABB newBox = cameraEntity.getBoundingBox().expandTowards(newTo.subtract(newFrom)).inflate(1.0, 1.0, 1.0);
+-            CrosshairUtil.capturedEntityHitResult = ProjectileUtil.getEntityHitResult(except, newFrom, newTo, newBox, matching, sqDistance);
+-        } else {
+-            CrosshairUtil.capturedEntityHitResult = original.call(except, from, _to, box, matching, maxValue);
+-        }
+-        return CrosshairUtil.capturedEntityHitResult;
+-    }
+-
+     @Inject(method = "getRopeHoldPosition", at = @At("HEAD"), cancellable = true)
+     private void realcamera$atGetRopePosHEAD(float partialTickTime, CallbackInfoReturnable<Vec3> cir) {
+         if (DisableHelper.RENDER_HANDS.disabled(this)) cir.setReturnValue(super.getRopeHoldPosition(partialTickTime));
+diff --git new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeRenderTypeAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeRenderTypeAccessor.java
+new file mode 100644
+index 0000000..331e412
+--- /dev/null
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeRenderTypeAccessor.java
+@@ -0,0 +1,11 @@
++package com.xtracr.realcamera.mixin.accessor;
++
++import net.minecraft.client.renderer.RenderType;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(RenderType.CompositeRenderType.class)
++public interface CompositeRenderTypeAccessor {
++    @Accessor("state")
++    RenderType.CompositeState realcamera$getState();
++}
+diff --git new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeStateAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeStateAccessor.java
+new file mode 100644
+index 0000000..4bb24b7
+--- /dev/null
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeStateAccessor.java
+@@ -0,0 +1,12 @@
++package com.xtracr.realcamera.mixin.accessor;
++
++import net.minecraft.client.renderer.RenderStateShard;
++import net.minecraft.client.renderer.RenderType;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(RenderType.CompositeState.class)
++public interface CompositeStateAccessor {
++    @Accessor("textureState")
++    RenderStateShard.EmptyTextureStateShard getTextureState();
++}
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CustomFeatureRenderer$StorageAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CustomFeatureRenderer$StorageAccessor.java
+index a860bd0..33eccb0 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CustomFeatureRenderer$StorageAccessor.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CustomFeatureRenderer$StorageAccessor.java
+@@ -2,7 +2,7 @@ package com.xtracr.realcamera.mixin.accessor;
+ 
+ import net.minecraft.client.renderer.SubmitNodeStorage;
+ import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.gen.Accessor;
+ 
+diff --git new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/EmptyTextureStateShardAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/EmptyTextureStateShardAccessor.java
+new file mode 100644
+index 0000000..0857931
+--- /dev/null
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/EmptyTextureStateShardAccessor.java
+@@ -0,0 +1,14 @@
++package com.xtracr.realcamera.mixin.accessor;
++
++import net.minecraft.client.renderer.RenderStateShard;
++import net.minecraft.resources.ResourceLocation;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Invoker;
++
++import java.util.Optional;
++
++@Mixin(RenderStateShard.EmptyTextureStateShard.class)
++public interface EmptyTextureStateShardAccessor {
++    @Invoker("cutoutTexture")
++    Optional<ResourceLocation> invokeCutoutTexture();
++}
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/ModelPartFeatureRenderer$StorageAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/ModelPartFeatureRenderer$StorageAccessor.java
+index e987bcd..abd9d45 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/ModelPartFeatureRenderer$StorageAccessor.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/ModelPartFeatureRenderer$StorageAccessor.java
+@@ -2,7 +2,7 @@ package com.xtracr.realcamera.mixin.accessor;
+ 
+ import net.minecraft.client.renderer.SubmitNodeStorage;
+ import net.minecraft.client.renderer.feature.ModelPartFeatureRenderer;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.gen.Accessor;
+ 
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/RenderSetupAccessor.java old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/RenderSetupAccessor.java
+deleted file mode 100644
+index 47e3657..0000000
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/RenderSetupAccessor.java
++++ /dev/null
+@@ -1,13 +0,0 @@
+-package com.xtracr.realcamera.mixin.accessor;
+-
+-import net.minecraft.client.renderer.rendertype.RenderSetup;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.gen.Accessor;
+-
+-import java.util.Map;
+-
+-@Mixin(RenderSetup.class)
+-public interface RenderSetupAccessor {
+-    @Accessor("textures")
+-    Map<String, RenderSetup.TextureBinding> realcamera$getTextures();
+-}
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/RenderTypeAccessor.java old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/RenderTypeAccessor.java
+deleted file mode 100644
+index 4366b6d..0000000
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/accessor/RenderTypeAccessor.java
++++ /dev/null
+@@ -1,12 +0,0 @@
+-package com.xtracr.realcamera.mixin.accessor;
+-
+-import net.minecraft.client.renderer.rendertype.RenderSetup;
+-import net.minecraft.client.renderer.rendertype.RenderType;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.gen.Accessor;
+-
+-@Mixin(RenderType.class)
+-public interface RenderTypeAccessor {
+-    @Accessor
+-    RenderSetup getState();
+-}
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedGeometry.java new/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedGeometry.java
+index e075649..8b2a718 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedGeometry.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedGeometry.java
+@@ -1,6 +1,6 @@
+ package com.xtracr.realcamera.renderer;
+ 
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ 
+ public interface IdentifiedGeometry extends VertexGeometry {
+     RenderType renderType();
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedVertexBuffer.java new/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedVertexBuffer.java
+index 050b4eb..ff0d6d5 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedVertexBuffer.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/IdentifiedVertexBuffer.java
+@@ -5,7 +5,7 @@ import com.xtracr.realcamera.renderer.state.ModelSnapshot;
+ import com.xtracr.realcamera.renderer.state.Primitive;
+ import com.xtracr.realcamera.renderer.state.VertexData;
+ import com.xtracr.realcamera.util.RenderTypeCache;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ 
+ public final class IdentifiedVertexBuffer extends IterableVertexBuffer implements IdentifiedGeometry {
+     private final RenderType renderType;
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java new/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
+index f0d72ff..737341d 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
+@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+ import net.minecraft.client.renderer.entity.state.EntityRenderState;
+ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.client.renderer.state.CameraRenderState;
+ import net.minecraft.world.entity.Entity;
+ import org.jspecify.annotations.NonNull;
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/RoutingSubmitCollector.java new/common/src/main/java/com/xtracr/realcamera/renderer/RoutingSubmitCollector.java
+index 0667955..9aac687 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/RoutingSubmitCollector.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/RoutingSubmitCollector.java
+@@ -9,9 +9,10 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
+ import net.minecraft.client.renderer.block.MovingBlockRenderState;
+ import net.minecraft.client.renderer.block.model.BlockStateModel;
+ import net.minecraft.client.renderer.entity.state.EntityRenderState;
++import net.minecraft.client.renderer.entity.state.HitboxesRenderState;
+ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+ import net.minecraft.client.renderer.item.ItemStackRenderState;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.client.renderer.state.CameraRenderState;
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.client.renderer.block.model.BakedQuad;
+@@ -41,6 +42,11 @@ public final class RoutingSubmitCollector implements SubmitNodeCollector {
+         return new RoutingOrderedCollector(order);
+     }
+ 
++    @Override
++    public void submitHitbox(@NonNull PoseStack poseStack, @NonNull EntityRenderState state, @NonNull HitboxesRenderState hitboxes) {
++        defaultCollector.submitHitbox(poseStack, state, hitboxes);
++    }
++
+     @Override
+     public void submitShadow(@NonNull PoseStack poseStack, float radius, @NonNull List<EntityRenderState.ShadowPiece> pieces) {
+         defaultCollector.submitShadow(poseStack, radius, pieces);
+@@ -115,6 +121,11 @@ public final class RoutingSubmitCollector implements SubmitNodeCollector {
+             this.modelDelegate = modelCollector.order(order);
+         }
+ 
++        @Override
++        public void submitHitbox(@NonNull PoseStack poseStack, @NonNull EntityRenderState state, @NonNull HitboxesRenderState hitboxes) {
++            defaultDelegate.submitHitbox(poseStack, state, hitboxes);
++        }
++
+         @Override
+         public void submitShadow(@NonNull PoseStack poseStack, float radius, @NonNull List<EntityRenderState.ShadowPiece> pieces) {
+             defaultDelegate.submitShadow(poseStack, radius, pieces);
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/state/ModelSnapshot.java new/common/src/main/java/com/xtracr/realcamera/renderer/state/ModelSnapshot.java
+index 0f8466b..3c25cc2 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/state/ModelSnapshot.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/state/ModelSnapshot.java
+@@ -1,7 +1,7 @@
+ package com.xtracr.realcamera.renderer.state;
+ 
+ import com.xtracr.realcamera.renderer.IdentifiedGeometry;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import org.jspecify.annotations.NonNull;
+ 
+ import java.util.Arrays;
+diff --git old/common/src/main/java/com/xtracr/realcamera/util/LookupContext.java new/common/src/main/java/com/xtracr/realcamera/util/LookupContext.java
+index e3c6bed..5d3e233 100644
+--- old/common/src/main/java/com/xtracr/realcamera/util/LookupContext.java
++++ new/common/src/main/java/com/xtracr/realcamera/util/LookupContext.java
+@@ -4,7 +4,7 @@ import com.xtracr.realcamera.config.binding.TargetConfig;
+ import com.xtracr.realcamera.renderer.IdentifiedGeometry;
+ import com.xtracr.realcamera.renderer.state.Primitive;
+ import com.xtracr.realcamera.renderer.state.VertexData.UV;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.world.phys.Vec3;
+ import org.joml.Matrix3fc;
+ import org.joml.Matrix4fc;
+diff --git old/common/src/main/java/com/xtracr/realcamera/util/RaycastUtil.java new/common/src/main/java/com/xtracr/realcamera/util/RaycastUtil.java
+index c81c510..6d8af7a 100644
+--- old/common/src/main/java/com/xtracr/realcamera/util/RaycastUtil.java
++++ new/common/src/main/java/com/xtracr/realcamera/util/RaycastUtil.java
+@@ -16,7 +16,7 @@ public final class RaycastUtil {
+         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+         Vec3 eyePos = entity.getEyePosition(partialTicks);
+         Vec3 from = camera.position();
+-        Vec3 direction = Vec3.directionFromRotation(camera.xRot(), camera.yRot());
++        Vec3 direction = Vec3.directionFromRotation(camera.getXRot(), camera.getYRot());
+         Vec3 offset = from.subtract(eyePos);
+         Vec3 footPoint = MathUtil.getIntersectionPoint(Vec3.ZERO, direction, offset, direction);
+         if (footPoint.lengthSqr() > sqDistance) {
+diff --git old/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java new/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java
+index c7a6b69..e76b241 100644
+--- old/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java
++++ new/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java
+@@ -3,17 +3,16 @@ package com.xtracr.realcamera.util;
+ import com.google.common.cache.CacheBuilder;
+ import com.google.common.cache.CacheLoader;
+ import com.google.common.cache.LoadingCache;
+-import com.xtracr.realcamera.mixin.accessor.RenderSetupAccessor;
+-import com.xtracr.realcamera.mixin.accessor.RenderTypeAccessor;
++import com.xtracr.realcamera.mixin.accessor.CompositeRenderTypeAccessor;
++import com.xtracr.realcamera.mixin.accessor.CompositeStateAccessor;
++import com.xtracr.realcamera.mixin.accessor.EmptyTextureStateShardAccessor;
+ import com.xtracr.realcamera.renderer.state.VertexData.UV;
+ import it.unimi.dsi.fastutil.objects.Object2IntMap;
+ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+-import net.minecraft.client.renderer.rendertype.RenderSetup;
+-import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.RenderType;
+ import org.jspecify.annotations.NonNull;
+ import org.jspecify.annotations.Nullable;
+ 
+-import java.util.Map;
+ import java.util.concurrent.TimeUnit;
+ 
+ public final class RenderTypeCache {
+@@ -41,10 +40,12 @@ public final class RenderTypeCache {
+     private static class TextureIdCacheLoader extends CacheLoader<RenderType, String> {
+         @Override
+         public @NonNull String load(@NonNull RenderType renderType) {
+-            RenderSetup renderSetup = ((RenderTypeAccessor) renderType).getState();
+-            Map<String, RenderSetup.TextureBinding> textureBindings = ((RenderSetupAccessor) (Object) renderSetup).realcamera$getTextures();
+-            RenderSetup.TextureBinding sampler0 = textureBindings.get("Sampler0");
+-            if (sampler0 != null) return sampler0.location().toString();
++            if (renderType instanceof CompositeRenderTypeAccessor accessor) {
++                var state = (CompositeStateAccessor) (Object) accessor.realcamera$getState();
++                var texture = (EmptyTextureStateShardAccessor) state.getTextureState();
++                var id = texture.invokeCutoutTexture();
++                if (id.isPresent()) return id.get().toString();
++            }
+             return renderType.toString();
+         }
+     }
+diff --git old/common/src/main/resources/realcamera-common.mixins.json new/common/src/main/resources/realcamera-common.mixins.json
+index 1d82c79..ee4b119 100644
+--- old/common/src/main/resources/realcamera-common.mixins.json
++++ new/common/src/main/resources/realcamera-common.mixins.json
+@@ -25,8 +25,9 @@
+     "accessor.GameRendererAccessor",
+     "accessor.GuiGraphicsAccessor",
+     "accessor.ModelPartFeatureRenderer$StorageAccessor",
+-    "accessor.RenderTypeAccessor",
+-    "accessor.RenderSetupAccessor"
++    "accessor.CompositeRenderTypeAccessor",
++    "accessor.CompositeStateAccessor",
++    "accessor.EmptyTextureStateShardAccessor"
+   ],
+   "server": [
+   ],
+diff --git old/common/src/main/resources/realcamera.accesswidener new/common/src/main/resources/realcamera.accesswidener
+index a2c6af8..8d3e49a 100644
+--- old/common/src/main/resources/realcamera.accesswidener
++++ new/common/src/main/resources/realcamera.accesswidener
+@@ -1,4 +1,6 @@
+ accessWidener   v2  named
+ accessible class net/minecraft/client/gui/GuiGraphics$ScissorStack
+-accessible class net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
+-extendable method net/minecraft/client/renderer/MultiBufferSource$BufferSource endBatch (Lnet/minecraft/client/renderer/rendertype/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
++extendable method net/minecraft/client/renderer/MultiBufferSource$BufferSource endBatch (Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
++accessible class net/minecraft/client/renderer/RenderType$CompositeRenderType
++accessible class net/minecraft/client/renderer/RenderType$CompositeState
++accessible class net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard
+diff --git old/neoforge/src/main/resources/META-INF/accesstransformer.cfg new/neoforge/src/main/resources/META-INF/accesstransformer.cfg
+index 0599b9d..144c13e 100644
+--- old/neoforge/src/main/resources/META-INF/accesstransformer.cfg
++++ new/neoforge/src/main/resources/META-INF/accesstransformer.cfg
+@@ -1,3 +1,5 @@
+ public net.minecraft.client.gui.GuiGraphics$ScissorStack
+-public net.minecraft.client.renderer.rendertype.RenderSetup$TextureBinding
+-protected net.minecraft.client.renderer.MultiBufferSource$BufferSource endBatch(Lnet/minecraft/client/renderer/rendertype/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
++protected net.minecraft.client.renderer.MultiBufferSource$BufferSource endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
++public net.minecraft.client.renderer.RenderType$CompositeRenderType
++public net.minecraft.client.renderer.RenderType$CompositeState
++public net.minecraft.client.renderer.RenderStateShard$EmptyTextureStateShard

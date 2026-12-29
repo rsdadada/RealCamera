@@ -1,0 +1,354 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+index cafd6cb..73e84c0 100644
+--- old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
++++ new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
+ import com.xtracr.realcamera.api.BindResult;
+ import com.xtracr.realcamera.api.RealCameraAPI;
+ import com.xtracr.realcamera.compat.DisableHelper;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import com.xtracr.realcamera.config.BindTarget;
+ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.config.DisableConfig;
+@@ -71,11 +72,11 @@ public final class RealCameraCore {
+         Entity entity = client.getCameraEntity();
+         boolean invisible = entity.isInvisible();
+         entity.setInvisible(false);
+-        try {
++        try (var ignored = EMFCompat.preserve(entity)) {
+             newResult = RealCameraAPI.computeBindResult(client, partialTicks);
+             if (!newResult.available()) {
+                 EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+-                dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, new PoseStack(), vertexCatcher.initCollector());
++                vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), new PoseStack(), vertexCatcher.initCollector());
+                 vertexCatcher.forEachBuffer(RealCameraCore::computeBindResult);
+             }
+         } finally {
+@@ -113,7 +114,7 @@ public final class RealCameraCore {
+         Entity entity = client.getCameraEntity();
+         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+         SubmitNodeCollector collector = new RoutingSubmitCollector(submitNodeCollector, vertexCatcher.initCollector());
+-        dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), cameraState, 0, 0, 0, poseStack, collector);
++        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), cameraState, poseStack, collector);
+         final float m02 = modelView.m02(), m12 = modelView.m12(), m22 = modelView.m22(), m32 = modelView.m32();
+         final float depth = currentTarget().disablingDepth();
+         vertexCatcher.forEachBuffer(builtBuffer -> {
+diff --git old/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java new/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
+index 17776f4..af526ad 100644
+--- old/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
++++ new/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
+@@ -18,6 +18,7 @@ public final class CompatibilityHelper {
+     public static void initialize(PlatformHelper platformHelper) {
+         CompatibilityHelper.platformHelper = platformHelper;
+         LegacyBindingMode.register();
++        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
+         if (isModLoaded("yes_steve_model")) YSMCompat.register();
+         if (isModLoaded("freecam")) try {
+             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
+diff --git old/common/src/main/java/com/xtracr/realcamera/compat/YSMCompat.java new/common/src/main/java/com/xtracr/realcamera/compat/YSMCompat.java
+index a342c32..d45aa86 100644
+--- old/common/src/main/java/com/xtracr/realcamera/compat/YSMCompat.java
++++ new/common/src/main/java/com/xtracr/realcamera/compat/YSMCompat.java
+@@ -40,12 +40,13 @@ public final class YSMCompat {
+         RESULT_MAP.clear();
+         bindResult = BindResult.EMPTY;
+         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+-        EntityRenderState renderState = dispatcher.extractEntity(client.getCameraEntity(), partialTicks);
++        var entity = client.getCameraEntity();
++        EntityRenderState renderState = dispatcher.extractEntity(entity, partialTicks);
+         PoseStack poseStack = new PoseStack();
+         for (TransformedVertexRecorder recorder : TRANSFORMED_RECORDERS) {
+             poseStack.pushPose();
+             poseStack.mulPose(recorder.matrix4f.invert(new Matrix4f()));
+-            dispatcher.submit(renderState, new CameraRenderState(), 0, 0, 0, poseStack, recorder.vertexCatcher.initCollector());
++            recorder.vertexCatcher.submit(dispatcher, entity, renderState, new CameraRenderState(), poseStack, recorder.vertexCatcher.initCollector());
+             recorder.vertexCatcher.forEachBuffer(recorder::computeBindResultInCache);
+             poseStack.popPose();
+             if (bindResult.available()) return bindResult;
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java new/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
+index 61c6fba..5d212b2 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
+@@ -31,7 +31,8 @@ public final class ConfigFile {
+             config = GSON.fromJson(reader, ModConfig.class);
+             config.clamp();
+         } catch (Exception exception) {
+-            RealCamera.LOGGER.warn("Failed to load " + FILE_NAME, exception);
++            if (!(exception instanceof java.nio.file.NoSuchFileException))
++                RealCamera.LOGGER.warn("Failed to load " + FILE_NAME, exception);
+             config = new ModConfig();
+             save();
+         }
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java new/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java
+index 61b7ccf..b41200f 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/ModelAnalyser.java
+@@ -243,7 +243,7 @@ public final class ModelAnalyser {
+     public List<BuiltModelRecord> captureModel(Minecraft client, Entity entity, float partialTicks, PoseStack poseStack, BindTarget target) {
+         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+         client.gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+-        dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, poseStack, vertexCatcher.initCollector());
++        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), poseStack, vertexCatcher.initCollector());
+         List<BuiltModelRecord> records = new ArrayList<>();
+         vertexCatcher.forEachBuffer(buf -> computeRecord(buf, records, target));
+         return records;
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+index d6e7d3a..d24ca67 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
+ import com.mojang.serialization.DataResult;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.compat.CompatibilityHelper;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import com.xtracr.realcamera.config.*;
+ import com.xtracr.realcamera.config.BindTarget.BindConfig;
+ import com.xtracr.realcamera.config.BindTarget.TargetConfig;
+@@ -392,7 +393,7 @@ public final class ModelViewScreen extends Screen {
+         graphics.fill(x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
+ 
+         ModelAnalyser analyser = new ModelAnalyser();
+-        BindTarget target = genBindTarget();
++        BindTarget target = genPreviewBindTarget();
+         target.offsets().scale *= modelScale;
+         String textureId = toggleCategoryButton.getValue() == Category.DISABLE ? disabledIdField.getValue() : "";
+         Set<String> hiddenNames = hiddenNameMap.getOrDefault(nameField.getValue(), Set.of());
+@@ -415,7 +416,7 @@ public final class ModelViewScreen extends Screen {
+         entity.setXRot((float) entityPitchSlider.getNumber());
+         entity.yHeadRot = entity.getYRot();
+         entity.yHeadRotO = entity.getYRot();
+-        try {
++        try (var ignored = EMFCompat.preservePreview(entity)) {
+             int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
+             Quaternionf rotation = new Quaternionf().rotateX((float) Math.PI / 6 + xRot).rotateY((float) Math.PI / 6 + yRot).rotateZ((float) Math.PI);
+             PoseStack modelPose = new PoseStack();
+@@ -572,8 +573,10 @@ public final class ModelViewScreen extends Screen {
+             button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
+             return false;
+         }
+-        DisableConfig disableConfig = new DisableConfig(name, textureId, disableModeButton.getValue() == 0, rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
+-        upsertDisableConfig(disableConfig);
++        DisableConfig draft = createDisableDraft();
++        int index = disableConfigIndex(name);
++        if (index < 0) disableConfigs.add(draft);
++        else disableConfigs.set(index, draft);
+         return true;
+     }
+ 
+@@ -581,14 +584,16 @@ public final class ModelViewScreen extends Screen {
+         return !disabledIdField.getValue().isBlank() && (disableModeButton.getValue() == 0 || !rectWidgets.isEmpty());
+     }
+ 
+-    private void upsertDisableConfig(DisableConfig disableConfig) {
++    private DisableConfig createDisableDraft() {
++        return new DisableConfig(disabledNameField.getValue(), disabledIdField.getValue(), disableModeButton.getValue() == 0,
++                rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
++    }
++
++    private int disableConfigIndex(String name) {
+         for (int i = 0; i < disableConfigs.size(); i++) {
+-            if (disableConfigs.get(i).name().equals(disableConfig.name())) {
+-                disableConfigs.set(i, disableConfig);
+-                return;
+-            }
++            if (disableConfigs.get(i).name().equals(name)) return i;
+         }
+-        disableConfigs.add(disableConfig);
++        return -1;
+     }
+ 
+     private String generateDisableConfigName(String textureId) {
+@@ -631,7 +636,7 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private boolean disableConfigNameExists(String name) {
+-        return disableConfigs.stream().anyMatch(disableConfig -> disableConfig.name().equals(name));
++        return disableConfigIndex(name) >= 0;
+     }
+ 
+     private void loadAdjacentBindTarget(List<BindTarget> fixedTargetList, List<BindTarget> targetList, int deletedIndex) {
+@@ -671,10 +676,25 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private BindTarget genBindTarget() {
++        return genBindTarget(new ArrayList<>(disableConfigs));
++    }
++
++    // Preview edits to an existing entry without committing them on export or category changes.
++    private BindTarget genPreviewBindTarget() {
++        if (toggleCategoryButton.getValue() != Category.DISABLE || disabledIdField.getValue().isBlank())
++            return genBindTarget();
++        int index = disableConfigIndex(disabledNameField.getValue());
++        if (index < 0) return genBindTarget();
++        List<DisableConfig> preview = new ArrayList<>(disableConfigs);
++        preview.set(index, createDisableDraft());
++        return genBindTarget(preview);
++    }
++
++    private BindTarget genBindTarget(List<DisableConfig> configs) {
+         TargetConfig targetConfig = new TargetConfig(forwardUField.getNumber(), forwardVField.getNumber(), upwardUField.getNumber(), upwardVField.getNumber(), posUField.getNumber(), posVField.getNumber());
+         BindConfig bindConfig = new BindConfig(bindXButton.getValue() == 0, bindYButton.getValue() == 0, bindZButton.getValue() == 0, bindRotButton.getValue() == 0);
+         OffsetConfig offsets = new OffsetConfig(scaleField.getNumber(), offsetXPair.getNumber(), offsetYPair.getNumber(), offsetZPair.getNumber(), offsetPitchPair.getNumber(), offsetYawPair.getNumber(), offsetRollPair.getNumber());
+-        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, new ArrayList<>(disableConfigs));
++        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, configs);
+     }
+ 
+     private UVRectangleWidget addRectWidget(UVRectangleWidget rectWidget) {
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java new/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
+index b75261b..ce1f499 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
+@@ -1,13 +1,18 @@
+ package com.xtracr.realcamera.renderer;
+ 
+ import com.mojang.blaze3d.vertex.*;
+-import net.minecraft.client.model.Model;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import net.minecraft.client.renderer.SubmitNodeCollector;
+ import net.minecraft.client.renderer.SubmitNodeStorage;
++import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
++import net.minecraft.client.renderer.entity.state.EntityRenderState;
+ import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
+ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+ import net.minecraft.client.renderer.feature.submit.SubmitNode;
+ import net.minecraft.client.renderer.rendertype.RenderType;
++import net.minecraft.client.renderer.state.level.CameraRenderState;
++import net.minecraft.world.entity.Entity;
++import org.jspecify.annotations.NonNull;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.util.ArrayList;
+@@ -37,18 +42,20 @@ public final class MultiVertexCatcher {
+         return new MultiVertexCatcher();
+     }
+ 
+-    private static <S> void renderModelSubmit(ModelFeatureRenderer.Submit<S> submit, VertexConsumer buffer) {
+-        PoseStack poseStack = new PoseStack();
+-        poseStack.last().set(submit.pose());
+-        VertexConsumer wrappedBuffer = buffer;
+-        if (submit.sheetedDecalPose() != null) {
+-            wrappedBuffer = new SheetedDecalTextureGenerator(buffer, submit.sheetedDecalPose(), 1.0F);
+-        } else if (submit.uvMapping() != null) {
+-            wrappedBuffer = submit.uvMapping().wrap(buffer);
++    // Use the same setup and model context as vanilla and ETF, with our own vertex sink.
++    private final ModelFeatureRenderer modelRenderer = new ModelFeatureRenderer() {
++        @Override
++        protected @NonNull VertexConsumer getVertexBuilder(@NonNull RenderType type) {
++            return prepareBuffer(type);
++        }
++    };
++
++    public void submit(EntityRenderDispatcher dispatcher, Entity entity, EntityRenderState state, CameraRenderState camera,
++                       PoseStack poseStack, SubmitNodeCollector collector) {
++        // Submission may evaluate an intermediate pose. Only the final draw advances the animation.
++        try (var ignored = EMFCompat.preserve(entity)) {
++            dispatcher.submit(state, camera, 0, 0, 0, poseStack, collector);
+         }
+-        Model<? super S> model = submit.model();
+-        model.setupAnim(submit.state());
+-        model.renderToBuffer(poseStack, wrappedBuffer, submit.lightCoords(), submit.overlayCoords(), submit.tintedColor());
+     }
+ 
+     public SubmitNodeCollector initCollector() {
+@@ -76,9 +83,7 @@ public final class MultiVertexCatcher {
+     }
+ 
+     private void captureModel(SubmitNode submitNode) {
+-        ModelFeatureRenderer.Submit<?> submit = (ModelFeatureRenderer.Submit<?>) submitNode;
+-        VertexConsumer buffer = prepareBuffer(submit.renderType());
+-        renderModelSubmit(submit, buffer);
++        modelRenderer.prepareModel((ModelFeatureRenderer.Submit<?>) submitNode);
+     }
+ 
+     private void captureCustom(SubmitNode submitNode) {
+diff --git old/common/src/main/resources/realcamera-common.mixins.json new/common/src/main/resources/realcamera-common.mixins.json
+index 84657e2..d8adb13 100644
+--- old/common/src/main/resources/realcamera-common.mixins.json
++++ new/common/src/main/resources/realcamera-common.mixins.json
+@@ -1,5 +1,6 @@
+ {
+   "required": true,
++  "plugin": "com.xtracr.realcamera.compat.OptionalMixinPlugin",
+   "minVersion": "0.8.5",
+   "package": "com.xtracr.realcamera.mixin",
+   "compatibilityLevel": "JAVA_25",
+@@ -10,6 +11,7 @@
+     "MixinFishingHookRenderer",
+     "MixinGameRenderer",
+     "MixinHud",
++    "MixinIrisShadowRenderer",
+     "MixinItem",
+     "MixinItemInHandRenderer",
+     "MixinLevelRenderer",
+diff --git old/common/src/main/resources/realcamera.accesswidener new/common/src/main/resources/realcamera.accesswidener
+index 36690f9..ec00a0c 100644
+--- old/common/src/main/resources/realcamera.accesswidener
++++ new/common/src/main/resources/realcamera.accesswidener
+@@ -1,3 +1,5 @@
+ accessWidener   v2  official
+ accessible class net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+ accessible class net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
++extendable method net/minecraft/client/renderer/feature/RenderTypeFeatureRenderer getVertexBuilder (Lnet/minecraft/client/renderer/rendertype/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;
++accessible method net/minecraft/client/renderer/feature/ModelFeatureRenderer prepareModel (Lnet/minecraft/client/renderer/feature/ModelFeatureRenderer$Submit;)V
+diff --git old/fabric/src/main/resources/fabric.mod.json new/fabric/src/main/resources/fabric.mod.json
+index b0a7661..017c1c8 100644
+--- old/fabric/src/main/resources/fabric.mod.json
++++ new/fabric/src/main/resources/fabric.mod.json
+@@ -31,7 +31,7 @@
+   "depends": {
+     "fabricloader": ">=0.20.1",
+     "fabric-api": "*",
+-    "minecraft": "~26.4",
++    "minecraft": "@MINECRAFT@",
+     "java": ">=25"
+   },
+   "recommends": {
+diff --git old/neoforge/src/main/resources/META-INF/accesstransformer.cfg new/neoforge/src/main/resources/META-INF/accesstransformer.cfg
+index 9b411f4..2010cf7 100644
+--- old/neoforge/src/main/resources/META-INF/accesstransformer.cfg
++++ new/neoforge/src/main/resources/META-INF/accesstransformer.cfg
+@@ -1,3 +1,4 @@
+ public net.minecraft.client.gui.GuiGraphicsExtractor$ScissorStack
+ public net.minecraft.client.renderer.rendertype.RenderSetup$TextureBinding
+-protected net.minecraft.client.renderer.MultiBufferSource$BufferSource endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
+\ No newline at end of file
++protected-f net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer getVertexBuilder(Lnet/minecraft/client/renderer/rendertype/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;
++public net.minecraft.client.renderer.feature.ModelFeatureRenderer prepareModel(Lnet/minecraft/client/renderer/feature/ModelFeatureRenderer$Submit;)V
+diff --git old/neoforge/src/main/resources/META-INF/neoforge.mods.toml new/neoforge/src/main/resources/META-INF/neoforge.mods.toml
+index 5f22975..9f36db0 100644
+--- old/neoforge/src/main/resources/META-INF/neoforge.mods.toml
++++ new/neoforge/src/main/resources/META-INF/neoforge.mods.toml
+@@ -8,7 +8,7 @@ modId = "realcamera"
+ version = "${version}"
+ displayName = "Real Camera"
+ displayURL = "https://modrinth.com/mod/real-camera"
+-logoFile = "icon.png"
++iconFile = "icon.png"
+ credits = ""
+ authors = "xTracr"
+ # Display Test controls the display for your mod in the server connection screen
+@@ -25,21 +25,21 @@ Make the camera more realistic in the first-person view.
+ [[dependencies.realcamera]]
+ modId = "neoforge"
+ type = "required"
+-versionRange = "[26.4,)"
++versionRange = "@LOADER_RANGE@"
+ ordering = "NONE"
+ side = "BOTH"
+ 
+ [[dependencies.realcamera]]
+ modId = "minecraft"
+ type = "required"
+-versionRange = "[26.4,27)"
++versionRange = "[@MINECRAFT@]"
+ ordering = "NONE"
+ side = "BOTH"
+ 
+ [[dependencies.realcamera]]
+ modId = "cloth_config"
+ type = "optional"
+-versionRange = "[21.0,)"
++versionRange = "@CLOTH_RANGE@"
+ ordering = "NONE"
+ side = "CLIENT"
+ [dependencies.realcamera.mc-publish]

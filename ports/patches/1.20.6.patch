@@ -1,0 +1,1337 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+index 0ef42c4..ecb2ea5 100644
+--- old/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
++++ new/common/src/main/java/com/xtracr/realcamera/RealCameraCore.java
+@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
+ import com.xtracr.realcamera.api.BindResult;
+ import com.xtracr.realcamera.api.RealCameraAPI;
+ import com.xtracr.realcamera.compat.DisableHelper;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import com.xtracr.realcamera.config.BindTarget;
+ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.config.DisableConfig;
+@@ -76,7 +77,7 @@ public class RealCameraCore {
+         Entity entity = client.getCameraEntity();
+         boolean invisible = entity.isInvisible();
+         entity.setInvisible(false);
+-        try {
++        try (var ignored = EMFCompat.preserve(entity)) {
+             newResult = RealCameraAPI.computeBindResult(client, partialTicks);
+             if (!newResult.available()) {
+                 EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+diff --git old/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java new/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
+index 2764aae..d72a8f1 100644
+--- old/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
++++ new/common/src/main/java/com/xtracr/realcamera/compat/CompatibilityHelper.java
+@@ -18,6 +18,7 @@ public final class CompatibilityHelper {
+     public static void initialize(PlatformHelper platformHelper) {
+         CompatibilityHelper.platformHelper = platformHelper;
+         LegacyBindingMode.register();
++        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
+         if (isModLoaded("yes_steve_model")) YSMCompat.register();
+         if (isModLoaded("freecam")) try {
+             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
+diff --git old/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java new/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java
+index 8d796c5..3dc7dff 100644
+--- old/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java
++++ new/common/src/main/java/com/xtracr/realcamera/compat/DisableHelper.java
+@@ -72,7 +72,7 @@ public final class DisableHelper {
+     public static boolean matchesItemPattern(Item item, String pattern) {
+         if (pattern.startsWith("#")) {
+             String tagId = pattern.substring(1);
+-            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), ResourceLocation.parse(tagId));
++            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), new ResourceLocation(tagId));
+             return BuiltInRegistries.ITEM.getTag(itemTag)
+                 .map(tag -> tag.contains(BuiltInRegistries.ITEM.wrapAsHolder(item)))
+                 .orElse(false);
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java new/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
+index 23512dc..7c85c73 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/ConfigFile.java
+@@ -31,7 +31,8 @@ public final class ConfigFile {
+             config = GSON.fromJson(reader, ModConfig.class);
+             config.clamp();
+         } catch (Exception exception) {
+-            RealCamera.LOGGER.warn("Failed to load " + FILE_NAME, exception);
++            if (!(exception instanceof java.nio.file.NoSuchFileException))
++                RealCamera.LOGGER.warn("Failed to load " + FILE_NAME, exception);
+             config = new ModConfig();
+             save();
+         }
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/GUIHelper.java new/common/src/main/java/com/xtracr/realcamera/gui/GUIHelper.java
+index ee7fa43..d30e07a 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/GUIHelper.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/GUIHelper.java
+@@ -37,10 +37,10 @@ public class GUIHelper {
+             y1 = o;
+         }
+         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
+-        buffer.addVertex(matrix4f, x0, y0, z).setColor(argb);
+-        buffer.addVertex(matrix4f, x0, y1, z).setColor(argb);
+-        buffer.addVertex(matrix4f, x1, y1, z).setColor(argb);
+-        buffer.addVertex(matrix4f, x1, y0, z).setColor(argb);
++        buffer.vertex(matrix4f, x0, y0, z).color(argb).endVertex();
++        buffer.vertex(matrix4f, x0, y1, z).color(argb).endVertex();
++        buffer.vertex(matrix4f, x1, y1, z).color(argb).endVertex();
++        buffer.vertex(matrix4f, x1, y0, z).color(argb).endVertex();
+         graphics.flush();
+     }
+ 
+@@ -53,15 +53,15 @@ public class GUIHelper {
+ 
+     public static void triangleOrQuad(GuiGraphics graphics, VertexData[] polygon, float z, int argb) {
+         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
+-        for (VertexData vertex : polygon) buffer.addVertex(vertex.x(), vertex.y(), z).setColor(argb);
+-        if (polygon.length == 3) buffer.addVertex(polygon[2].x(), polygon[2].y(), z).setColor(argb);
++        for (VertexData vertex : polygon) buffer.vertex(vertex.x(), vertex.y(), z).color(argb).endVertex();
++        if (polygon.length == 3) buffer.vertex(polygon[2].x(), polygon[2].y(), z).color(argb).endVertex();
+         graphics.flush();
+     }
+ 
+     public static void vector(GuiGraphics graphics, Vec3 start, Vec3 vector, float z, int argb) {
+         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.lines());
+-        buffer.addVertex((float) start.x, (float) start.y, z).setColor(argb).setNormal((float) vector.x, (float) vector.y, 0);
+-        buffer.addVertex((float) (start.x + vector.x), (float) (start.y + vector.y), z).setColor(argb).setNormal((float) vector.x, (float) vector.y, 0);
++        buffer.vertex((float) start.x, (float) start.y, z).color(argb).normal((float) vector.x, (float) vector.y, 0).endVertex();
++        buffer.vertex((float) (start.x + vector.x), (float) (start.y + vector.y), z).color(argb).normal((float) vector.x, (float) vector.y, 0).endVertex();
+         graphics.flush();
+     }
+ 
+@@ -94,7 +94,8 @@ public class GUIHelper {
+             Vector3f position = new Vector3f();
+             for (VertexData vertex : record.vertices()) {
+                 position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
+-                buffer.addVertex(position.x(), position.y(), 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
++                buffer.vertex(position.x(), position.y(), 0).color(vertex.argb()).uv(vertex.u(), vertex.v())
++                        .overlayCoords(vertex.overlay()).uv2(vertex.light()).normal(0, 0, 1).endVertex();
+             }
+         });
+         graphics.flush();
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+index 2febe9b..d8b3771 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/ModelViewScreen.java
+@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
+ import com.mojang.serialization.DataResult;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.compat.CompatibilityHelper;
++import com.xtracr.realcamera.compat.EMFCompat;
+ import com.xtracr.realcamera.config.*;
+ import com.xtracr.realcamera.config.BindTarget.BindConfig;
+ import com.xtracr.realcamera.config.BindTarget.TargetConfig;
+@@ -391,7 +392,7 @@ public final class ModelViewScreen extends Screen {
+         graphics.fill(x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
+ 
+         ModelAnalyser analyser = new ModelAnalyser();
+-        BindTarget target = genBindTarget();
++        BindTarget target = genPreviewBindTarget();
+         target.offsets().scale *= modelScale;
+         String textureId = toggleCategoryButton.getValue() == Category.DISABLE ? disabledIdField.getValue() : "";
+         Set<String> hiddenNames = hiddenNameMap.getOrDefault(nameField.getValue(), Set.of());
+@@ -414,7 +415,7 @@ public final class ModelViewScreen extends Screen {
+         entity.setXRot((float) entityPitchSlider.getNumber());
+         entity.yHeadRot = entity.getYRot();
+         entity.yHeadRotO = entity.getYRot();
+-        try {
++        try (var ignored = EMFCompat.preservePreview(entity)) {
+             int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
+             Quaternionf rotation = new Quaternionf().rotateX((float) Math.PI / 6 + xRot).rotateY((float) Math.PI / 6 + yRot).rotateZ((float) Math.PI);
+             PoseStack modelPose = new PoseStack();
+@@ -566,8 +567,10 @@ public final class ModelViewScreen extends Screen {
+             button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
+             return false;
+         }
+-        DisableConfig disableConfig = new DisableConfig(name, textureId, disableModeButton.getValue() == 0, rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
+-        upsertDisableConfig(disableConfig);
++        DisableConfig draft = createDisableDraft();
++        int index = disableConfigIndex(name);
++        if (index < 0) disableConfigs.add(draft);
++        else disableConfigs.set(index, draft);
+         return true;
+     }
+ 
+@@ -575,14 +578,16 @@ public final class ModelViewScreen extends Screen {
+         return !disabledIdField.getValue().isBlank() && (disableModeButton.getValue() == 0 || !rectWidgets.isEmpty());
+     }
+ 
+-    private void upsertDisableConfig(DisableConfig disableConfig) {
++    private DisableConfig createDisableDraft() {
++        return new DisableConfig(disabledNameField.getValue(), disabledIdField.getValue(), disableModeButton.getValue() == 0,
++                rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
++    }
++
++    private int disableConfigIndex(String name) {
+         for (int i = 0; i < disableConfigs.size(); i++) {
+-            if (disableConfigs.get(i).name().equals(disableConfig.name())) {
+-                disableConfigs.set(i, disableConfig);
+-                return;
+-            }
++            if (disableConfigs.get(i).name().equals(name)) return i;
+         }
+-        disableConfigs.add(disableConfig);
++        return -1;
+     }
+ 
+     private String generateDisableConfigName(String textureId) {
+@@ -625,7 +630,7 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private boolean disableConfigNameExists(String name) {
+-        return disableConfigs.stream().anyMatch(disableConfig -> disableConfig.name().equals(name));
++        return disableConfigIndex(name) >= 0;
+     }
+ 
+     private void loadAdjacentBindTarget(List<BindTarget> fixedTargetList, List<BindTarget> targetList, int deletedIndex) {
+@@ -665,10 +670,25 @@ public final class ModelViewScreen extends Screen {
+     }
+ 
+     private BindTarget genBindTarget() {
++        return genBindTarget(new ArrayList<>(disableConfigs));
++    }
++
++    // Preview edits to an existing entry without committing them on export or category changes.
++    private BindTarget genPreviewBindTarget() {
++        if (toggleCategoryButton.getValue() != Category.DISABLE || disabledIdField.getValue().isBlank())
++            return genBindTarget();
++        int index = disableConfigIndex(disabledNameField.getValue());
++        if (index < 0) return genBindTarget();
++        List<DisableConfig> preview = new ArrayList<>(disableConfigs);
++        preview.set(index, createDisableDraft());
++        return genBindTarget(preview);
++    }
++
++    private BindTarget genBindTarget(List<DisableConfig> configs) {
+         TargetConfig targetConfig = new TargetConfig(forwardUField.getNumber(), forwardVField.getNumber(), upwardUField.getNumber(), upwardVField.getNumber(), posUField.getNumber(), posVField.getNumber());
+         BindConfig bindConfig = new BindConfig(bindXButton.getValue() == 0, bindYButton.getValue() == 0, bindZButton.getValue() == 0, bindRotButton.getValue() == 0);
+         OffsetConfig offsets = new OffsetConfig(scaleField.getNumber(), offsetXPair.getNumber(), offsetYPair.getNumber(), offsetZPair.getNumber(), offsetPitchPair.getNumber(), offsetYawPair.getNumber(), offsetRollPair.getNumber());
+-        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, new ArrayList<>(disableConfigs));
++        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, configs);
+     }
+ 
+     private UVRectangleWidget addRectWidget(UVRectangleWidget rectWidget) {
+diff --git old/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java new/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java
+index 061633b..d794249 100644
+--- old/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java
++++ new/common/src/main/java/com/xtracr/realcamera/gui/components/SimpleIconButton.java
+@@ -7,7 +7,7 @@ import net.minecraft.network.chat.CommonComponents;
+ import net.minecraft.resources.ResourceLocation;
+ 
+ public class SimpleIconButton extends Button {
+-    public static final ResourceLocation ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "textures/gui/icon.png");
++    public static final ResourceLocation ICON_TEXTURE = new ResourceLocation(RealCamera.MOD_ID, "textures/gui/icon.png");
+     protected final ResourceLocation texture;
+     protected final int textureWidth, textureHeight, u, v;
+ 
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java
+index decb488..cbfe850 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinCamera.java
+@@ -97,7 +97,7 @@ public abstract class MixinCamera {
+     }
+ 
+     @Shadow
+-    protected abstract void move(float f, float g, float h);
++    protected abstract void move(double f, double g, double h);
+ 
+     @Shadow
+     protected abstract void setRotation(float f, float g);
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java
+index 9e70c48..1919508 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinGameRenderer.java
+@@ -10,7 +10,6 @@ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.util.CrosshairUtil;
+ import com.xtracr.realcamera.util.RaycastUtil;
+ import net.minecraft.client.Camera;
+-import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.GameRenderer;
+ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+@@ -42,7 +41,7 @@ public abstract class MixinGameRenderer {
+         if (!ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
+             double interactionRange = Math.max(minecraft.player.blockInteractionRange(), minecraft.player.entityInteractionRange());
+             Entity cameraEntity = minecraft.getCameraEntity();
+-            float partialTicks = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
++            float partialTicks = minecraft.getFrameTime();
+             Pair<Vec3, Vec3> fromAndTo = RaycastUtil.getFromAndTo(cameraEntity, interactionRange * interactionRange, partialTicks);
+             Vec3 newFrom = fromAndTo.getFirst();
+             Vec3 newTo = fromAndTo.getSecond();
+@@ -56,8 +55,7 @@ public abstract class MixinGameRenderer {
+     }
+ 
+     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"))
+-    private void realcamera$atCameraSetup(DeltaTracker deltaTracker, CallbackInfo ci) {
+-        final float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(true);
++    private void realcamera$atCameraSetup(float partialTicks, long finishTimeNano, CallbackInfo ci) {
+         CompatibilityHelper.NEA_setDeltaTick(partialTicks);
+         RealCameraCore.initialize(minecraft);
+         if (RealCameraCore.isActive() && !ConfigFile.config().isClassic) {
+@@ -68,7 +66,7 @@ public abstract class MixinGameRenderer {
+     }
+ 
+     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareCullFrustum(Lnet/minecraft/world/phys/Vec3;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
+-    private void realcamera$atPrepareCullFrustum(DeltaTracker deltaTracker, CallbackInfo ci, @Local(ordinal = 1) Matrix4f modelView) {
++    private void realcamera$atPrepareCullFrustum(float partialTicks, long finishTimeNano, CallbackInfo ci, @Local(ordinal = 1) Matrix4f modelView) {
+         if (RealCameraCore.isActive()) {
+             modelView.rotateLocalZ(RealCameraCore.getRoll(0) * (float) (Math.PI / 180.0));
+         }
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinGui.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinGui.java
+index b70ad63..5c404b7 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinGui.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinGui.java
+@@ -3,7 +3,6 @@ package com.xtracr.realcamera.mixin;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.config.ConfigFile;
+ import com.xtracr.realcamera.util.CrosshairUtil;
+-import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.gui.Gui;
+ import net.minecraft.client.gui.GuiGraphics;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -14,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ @Mixin(Gui.class)
+ public abstract class MixinGui {
+     @Inject(method = "renderCrosshair", at = @At("HEAD"))
+-    private void realcamera$atRenderCrosshairHEAD(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
++    private void realcamera$atRenderCrosshairHEAD(GuiGraphics guiGraphics, float partialTicks, CallbackInfo ci) {
+         if (ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
+             guiGraphics.pose().pushPose();
+             CrosshairUtil.translateMatrices(guiGraphics.pose());
+@@ -22,7 +21,7 @@ public abstract class MixinGui {
+     }
+ 
+     @Inject(method = "renderCrosshair", at = @At("RETURN"))
+-    private void realcamera$atRenderCrosshairRETURN(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
++    private void realcamera$atRenderCrosshairRETURN(GuiGraphics guiGraphics, float partialTicks, CallbackInfo ci) {
+         if (ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
+             guiGraphics.pose().popPose();
+         }
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java
+index 6613ba5..c0f48c2 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinLevelRenderer.java
+@@ -4,10 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
+ import com.xtracr.realcamera.RealCameraCore;
+ import com.xtracr.realcamera.config.ConfigFile;
+ import net.minecraft.client.Camera;
+-import net.minecraft.client.DeltaTracker;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.*;
+-import net.minecraft.world.TickRateManager;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.phys.Vec3;
+ import org.joml.Matrix4f;
+@@ -26,12 +24,10 @@ public abstract class MixinLevelRenderer {
+     @Final private RenderBuffers renderBuffers;
+ 
+     @Inject(method = "renderLevel", at = @At(shift = At.Shift.AFTER, value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderBuffers;bufferSource()Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"))
+-    private void realcamera$renderCameraEntity(DeltaTracker deltaTracker, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f matrix4f, Matrix4f matrix4f2, CallbackInfo ci) {
++    private void realcamera$renderCameraEntity(float partialTicks, long finishTimeNano, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f matrix4f, Matrix4f matrix4f2, CallbackInfo ci) {
+         if (!RealCameraCore.isRendering()) return;
+         MultiBufferSource.BufferSource bufferSource = renderBuffers.bufferSource();
+         Entity entity = camera.getEntity();
+-        TickRateManager tickManager = minecraft.level.tickRateManager();
+-        float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(!tickManager.isEntityFrozen(entity));
+         if (!ConfigFile.config().isClassic) RealCameraCore.renderCameraEntity(minecraft, partialTicks, bufferSource, matrix4f);
+         else {
+             Vec3 cameraPos = camera.getPosition();
+diff --git old/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java new/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java
+index 684b8f5..eeb73c9 100644
+--- old/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/MixinPlayerRenderer.java
+@@ -1,15 +1,16 @@
+ package com.xtracr.realcamera.mixin;
+ 
++import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
++import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+ import net.minecraft.util.Mth;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Redirect;
+ 
+ @Mixin(PlayerRenderer.class)
+ public abstract class MixinPlayerRenderer {
+-    @Redirect(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", at = @At(value = "INVOKE", target = "Ljava/lang/Math;acos(D)D"))
+-    private double realcamera$fixVanillaFallFlying(double n) {
+-        return Math.acos(Mth.clamp(n, -1.0, 1.0));
++    @WrapOperation(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V", at = @At(value = "INVOKE", target = "Ljava/lang/Math;acos(D)D"))
++    private double realcamera$fixVanillaFallFlying(double n, Operation<Double> original) {
++        return original.call(Mth.clamp(n, -1.0, 1.0));
+     }
+ }
+diff --git new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeRenderTypeAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeRenderTypeAccessor.java
+new file mode 100644
+index 0000000..bb5f0cb
+--- /dev/null
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeRenderTypeAccessor.java
+@@ -0,0 +1,11 @@
++package com.xtracr.realcamera.mixin.accessor;
++
++import net.minecraft.client.renderer.RenderType;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Invoker;
++
++@Mixin(RenderType.CompositeRenderType.class)
++public interface CompositeRenderTypeAccessor {
++    @Invoker("state")
++    RenderType.CompositeState invokeState();
++}
+diff --git new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeStateAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeStateAccessor.java
+new file mode 100644
+index 0000000..4bb24b7
+--- /dev/null
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/CompositeStateAccessor.java
+@@ -0,0 +1,12 @@
++package com.xtracr.realcamera.mixin.accessor;
++
++import net.minecraft.client.renderer.RenderStateShard;
++import net.minecraft.client.renderer.RenderType;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(RenderType.CompositeState.class)
++public interface CompositeStateAccessor {
++    @Accessor("textureState")
++    RenderStateShard.EmptyTextureStateShard getTextureState();
++}
+diff --git new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/EmptyTextureStateShardAccessor.java new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/EmptyTextureStateShardAccessor.java
+new file mode 100644
+index 0000000..0857931
+--- /dev/null
++++ new/common/src/main/java/com/xtracr/realcamera/mixin/accessor/EmptyTextureStateShardAccessor.java
+@@ -0,0 +1,14 @@
++package com.xtracr.realcamera.mixin.accessor;
++
++import net.minecraft.client.renderer.RenderStateShard;
++import net.minecraft.resources.ResourceLocation;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Invoker;
++
++import java.util.Optional;
++
++@Mixin(RenderStateShard.EmptyTextureStateShard.class)
++public interface EmptyTextureStateShardAccessor {
++    @Invoker("cutoutTexture")
++    Optional<ResourceLocation> invokeCutoutTexture();
++}
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/BuiltIterableBuffer.java new/common/src/main/java/com/xtracr/realcamera/renderer/BuiltIterableBuffer.java
+index 820424b..6622f90 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/BuiltIterableBuffer.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/BuiltIterableBuffer.java
+@@ -1,35 +1,75 @@
+ package com.xtracr.realcamera.renderer;
+ 
+-import com.mojang.blaze3d.vertex.MeshData;
++
++import com.mojang.blaze3d.vertex.BufferBuilder;
+ import com.xtracr.realcamera.renderer.state.VertexData;
+ import com.xtracr.realcamera.renderer.state.VertexData.UV;
++import com.xtracr.realcamera.util.RenderTypeCache.PrimitiveLayoutKey;
+ import com.xtracr.realcamera.util.RenderTypeCache;
+ import it.unimi.dsi.fastutil.objects.Object2IntMap;
+ import net.minecraft.client.renderer.RenderType;
+ import org.jetbrains.annotations.Nullable;
+ 
+-public record BuiltIterableBuffer(RenderType renderType, String textureId, IterableVertexBuffer vertexBuffer) {
+-    public static BuiltIterableBuffer buildFrom(RenderType renderType, MeshData meshData) {
+-        return new BuiltIterableBuffer(renderType, RenderTypeCache.getTextureId(renderType), new IterableVertexBuffer(meshData));
++public record BuiltIterableBuffer(RenderType renderType, String textureId, IterableVertexBuffer vertexBuffer,
++                                  PrimitiveLayoutKey primitiveLayoutKey) {
++    public static BuiltIterableBuffer buildFrom(RenderType renderType, BufferBuilder.RenderedBuffer meshData) {
++        return buildFrom(renderType, meshData, 0);
++    }
++
++    public static BuiltIterableBuffer buildFrom(RenderType renderType, BufferBuilder.RenderedBuffer meshData, int meshOrdinal) {
++        String textureId = RenderTypeCache.getTextureId(renderType);
++        IterableVertexBuffer vertexBuffer = new IterableVertexBuffer(meshData);
++        PrimitiveLayoutKey primitiveLayoutKey = new PrimitiveLayoutKey(renderType, textureId, vertexBuffer.mode(),
++                vertexBuffer.vertexSize, vertexBuffer.vertexCount, vertexBuffer.primitiveLength, vertexBuffer.primitiveCount,
++                meshOrdinal, vertexBuffer.vertexLayoutHash());
++        return new BuiltIterableBuffer(renderType, textureId, vertexBuffer, primitiveLayoutKey);
++    }
++
++    public boolean anyNotCached(UV[] uvs) {
++        Object2IntMap<UV> cache = RenderTypeCache.getPrimitiveCache(primitiveLayoutKey);
++        if (cache == null) return true;
++        for (UV uv : uvs) {
++            if (uv == null) continue;
++            if (cache.getInt(uv) == -1) return true;
++        }
++        return false;
+     }
+ 
+     public VertexData[] @Nullable [] findPrimitivesInCache(UV[] uvs) {
+-        Object2IntMap<UV> cache = RenderTypeCache.getPrimitiveCache(renderType);
++        Object2IntMap<UV> cache = RenderTypeCache.getPrimitiveCache(primitiveLayoutKey);
+         int uvsLength = uvs.length;
+         VertexData[][] primitives = new VertexData[uvsLength][];
+         if (cache == null) return primitives;
+         for (int i = 0; i < uvsLength; i++) {
+             if (uvs[i] == null) continue;
+             int primitiveIndex = cache.getInt(uvs[i]);
+-            if (primitiveIndex == -1 || primitiveIndex >= vertexBuffer.primitiveCount) continue;
+-            VertexData[] primitive = vertexBuffer.readPrimitiveAt(primitiveIndex);
+-            if (!VertexData.containsUV(primitive, uvs[i].u(), uvs[i].v())) continue;
++            if (primitiveIndex == -1) continue;
++            VertexData[] primitive;
++            try {
++                primitive = vertexBuffer.readPrimitiveAt(primitiveIndex);
++            } catch (IndexOutOfBoundsException ignored) {
++                return invalidatePrimitiveCache(uvsLength);
++            }
++            if (!VertexData.containsUV(primitive, uvs[i].u(), uvs[i].v())) return invalidatePrimitiveCache(uvsLength);
+             primitives[i] = primitive;
+         }
+         return primitives;
+     }
+ 
+-    @SuppressWarnings("ResultOfMethodCallIgnored")
++    public VertexData[] @Nullable [] resolvePrimitives(UV[] uvs) {
++        VertexData[][] primitives = findPrimitivesInCache(uvs);
++        if (!anyNotCached(uvs)) return primitives;
++        UV[] missingUVs = uvs.clone();
++        for (int i = 0; i < primitives.length; i++) {
++            if (primitives[i] != null) missingUVs[i] = null;
++        }
++        VertexData[][] resolvedPrimitives = findPrimitives(missingUVs);
++        for (int i = 0; i < primitives.length; i++) {
++            if (resolvedPrimitives[i] != null) primitives[i] = resolvedPrimitives[i];
++        }
++        return primitives;
++    }
++
+     public VertexData[] @Nullable [] findPrimitives(UV[] uvs) {
+         int uvsLength = uvs.length;
+         VertexData[][] primitives = new VertexData[uvsLength][];
+@@ -45,11 +85,16 @@ public record BuiltIterableBuffer(RenderType renderType, String textureId, Itera
+                     allFound = false;
+                     continue;
+                 }
+-                RenderTypeCache.cachePrimitive(renderType, uv, idx);
++                RenderTypeCache.cachePrimitive(primitiveLayoutKey, uv, idx);
+                 primitives[i] = VertexData.asImmutable(primitive);
+             }
+             return allFound;
+         });
+         return primitives;
+     }
++
++    private VertexData[][] invalidatePrimitiveCache(int uvsLength) {
++        RenderTypeCache.invalidatePrimitiveCache(primitiveLayoutKey);
++        return new VertexData[uvsLength][];
++    }
+ }
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/IterableVertexBuffer.java new/common/src/main/java/com/xtracr/realcamera/renderer/IterableVertexBuffer.java
+index 8bcbd2a..186bbb8 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/IterableVertexBuffer.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/IterableVertexBuffer.java
+@@ -1,11 +1,12 @@
+ package com.xtracr.realcamera.renderer;
+ 
++import com.mojang.blaze3d.vertex.BufferBuilder;
+ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+-import com.mojang.blaze3d.vertex.MeshData;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+ import com.mojang.blaze3d.vertex.VertexFormatElement;
+ import com.xtracr.realcamera.renderer.state.MutableVertex;
+ import com.xtracr.realcamera.renderer.state.VertexData;
++import net.minecraft.world.phys.Vec3;
+ import org.jetbrains.annotations.NotNull;
+ 
+ import java.nio.ByteBuffer;
+@@ -17,43 +18,57 @@ import java.util.function.Consumer;
+ import java.util.stream.Stream;
+ import java.util.stream.StreamSupport;
+ 
+-public final class IterableVertexBuffer implements Iterable<VertexData> {
++public class IterableVertexBuffer implements Iterable<VertexData> {
+     private static final boolean IS_LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+     private static final float NORMAL_SCALE = 1.0f / 127.0f;
+-    public final int vertexCount, primitiveCount;
++    public final int vertexCount, vertexSize, primitiveLength, primitiveCount;
++    private final MutableVertex reusableVertex = VertexData.mutable();
+     private final Iterable<VertexData[]> primitives;
+     private final ByteBuffer buffer;
+-    private final int vertexSize, primitiveLength, primitiveStride;
+     private final int positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset;
+-    private final boolean hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fullFormat;
+-    private final boolean startWithFirst;
++    private final boolean hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fastFormat;
++    private final VertexFormat.Mode mode;
+ 
+-    public IterableVertexBuffer(MeshData meshData) {
++    public IterableVertexBuffer(BufferBuilder.RenderedBuffer meshData) {
+         buffer = meshData.vertexBuffer();
+-        MeshData.DrawState drawState = meshData.drawState();
++        BufferBuilder.DrawState drawState = meshData.drawState();
+         VertexFormat format = drawState.format();
++        mode = drawState.mode();
++        vertexCount = drawState.vertexCount();
+         vertexSize = format.getVertexSize();
+-        positionOffset = format.getOffset(VertexFormatElement.POSITION);
+-        colorOffset = format.getOffset(VertexFormatElement.COLOR);
+-        uvOffset = format.getOffset(VertexFormatElement.UV0);
+-        overlayOffset = format.getOffset(VertexFormatElement.UV1);
+-        lightOffset = format.getOffset(VertexFormatElement.UV2);
+-        normalOffset = format.getOffset(VertexFormatElement.NORMAL);
++        int offset = 0, po = -1, co = -1, uo = -1, oo = -1, lo = -1, no = -1;
++        for (VertexFormatElement element : format.getElements()) {
++            switch (element.getUsage()) {
++                case POSITION -> po = offset;
++                case COLOR -> co = offset;
++                case UV -> {
++                    switch (element.getIndex()) {
++                        case 0 -> uo = offset;
++                        case 1 -> oo = offset;
++                        case 2 -> lo = offset;
++                    }
++                }
++                case NORMAL -> no = offset;
++            }
++            offset += element.getByteSize();
++        }
++        positionOffset = po;
++        colorOffset = co;
++        uvOffset = uo;
++        overlayOffset = oo;
++        lightOffset = lo;
++        normalOffset = no;
+         hasPosition = positionOffset != -1;
+         hasColor = colorOffset != -1;
+         hasUV = uvOffset != -1;
+         hasOverlay = overlayOffset != -1;
+         hasLight = lightOffset != -1;
+         hasNormal = normalOffset != -1;
+-        fullFormat = vertexSize == DefaultVertexFormat.NEW_ENTITY.getVertexSize();
+-        vertexCount = drawState.vertexCount();
+-        VertexFormat.Mode drawMode = drawState.mode();
+-        primitiveLength = drawMode.primitiveLength;
+-        primitiveStride = drawMode.primitiveStride;
+-        primitiveCount = (vertexCount - primitiveLength) / primitiveStride + 1;
+-        startWithFirst = drawMode == VertexFormat.Mode.TRIANGLE_FAN;
+-        boolean isQuad = drawMode == VertexFormat.Mode.QUADS;
+-        primitives = fullFormat && isQuad ? new FastQuadReader() : new PrimitiveReader();
++        fastFormat = format == DefaultVertexFormat.NEW_ENTITY;
++        primitiveLength = mode.primitiveLength;
++        primitiveCount = (vertexCount - primitiveLength) / mode.primitiveStride + 1;
++        boolean isQuad = mode == VertexFormat.Mode.QUADS;
++        primitives = fastFormat && isQuad ? new FastQuadReader() : new PrimitiveReader(mode);
+     }
+ 
+     public Iterable<VertexData[]> primitives() {
+@@ -68,36 +83,46 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+         return StreamSupport.stream(primitives.spliterator(), false);
+     }
+ 
+-    public VertexData readVertexAt(int index) {
+-        Objects.checkIndex(index, vertexCount);
+-        return readVertexAt(index, VertexData.mutable());
+-    }
+-
+-    public VertexData[] readPrimitiveAt(int primitiveIndex) {
+-        Objects.checkIndex(primitiveIndex, primitiveCount);
+-        MutableVertex[] mutableVertices = new MutableVertex[primitiveLength];
+-        for (int i = 0; i < primitiveLength; i++) mutableVertices[i] = VertexData.mutable();
+-        return readPrimitiveAt(primitiveIndex, mutableVertices);
++    public VertexFormat.Mode mode() {
++        return mode;
+     }
+ 
+-    @Override
+-    public @NotNull Iterator<VertexData> iterator() {
+-        return new VertexIterator();
++    public int vertexLayoutHash() {
++        return Objects.hash(vertexSize, positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset,
++                hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fastFormat);
+     }
+ 
+-    @Override
+-    public Spliterator<VertexData> spliterator() {
+-        return new VertexSpliterator(0, vertexCount);
++    public VertexData readVertexAt(int index) {
++        return readVertexAt(index, reusableVertex);
+     }
+ 
+-    private int readColor(int offset) {
+-        int abgr = IS_LITTLE_ENDIAN ? buffer.getInt(offset) : Integer.reverseBytes(buffer.getInt(offset));
+-        return (abgr & 0xFF00FF00) | (abgr & 0xFF0000) >> 16 | (abgr & 0xFF) << 16;
++    public VertexData[] readPrimitiveAt(int index) {
++        if (primitives instanceof FastQuadReader fastQuadReader) {
++            Objects.checkIndex(index, fastQuadReader.quadCount);
++            MutableVertex[] quad = new MutableVertex[4];
++            for (int i = 0; i < quad.length; i++) {
++                quad[i] = VertexData.mutable();
++            }
++            fastQuadReader.fastReadQuadAt(index, quad);
++            return quad;
++        }
++        if (primitives instanceof PrimitiveReader primitiveReader) {
++            Objects.checkIndex(index, primitiveReader.primitiveCount);
++            MutableVertex[] primitive = new MutableVertex[primitiveReader.primitiveLength];
++            for (int i = 0; i < primitive.length; i++) {
++                primitive[i] = VertexData.mutable();
++            }
++            if (primitiveReader.startWithFirst && 0 < vertexCount) readVertexAt(0, primitive[0]);
++            primitiveReader.readPrimitiveAt(index, primitive);
++            return primitive;
++        }
++        throw new IllegalStateException("Unknown primitive reader");
+     }
+ 
+-    private MutableVertex readVertexAt(int index, MutableVertex mutable) {
++    public MutableVertex readVertexAt(int index, MutableVertex mutable) {
++        Objects.checkIndex(index, vertexCount);
+         int vertexOffset = index * vertexSize;
+-        if (fullFormat) {
++        if (fastFormat) {
+             mutable.x = buffer.getFloat(vertexOffset);
+             mutable.y = buffer.getFloat(vertexOffset + 4);
+             mutable.z = buffer.getFloat(vertexOffset + 8);
+@@ -140,15 +165,128 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+         return mutable;
+     }
+ 
+-    private MutableVertex[] readPrimitiveAt(int index, MutableVertex[] mutableVertices) {
+-        int vertexIndex = index * primitiveStride;
+-        for (int i = startWithFirst ? 1 : 0; i < primitiveLength; i++) {
+-            readVertexAt(vertexIndex + i, mutableVertices[i]);
++    @Override
++    public @NotNull Iterator<VertexData> iterator() {
++        return new VertexIterator();
++    }
++
++    @Override
++    public Spliterator<VertexData> spliterator() {
++        return new VertexSpliterator(0, vertexCount);
++    }
++
++    private int readColor(int offset) {
++        int abgr = IS_LITTLE_ENDIAN ? buffer.getInt(offset) : Integer.reverseBytes(buffer.getInt(offset));
++        return abgr & 0xFF00FF00 | (abgr & 0xFF0000) >> 16 | (abgr & 0xFF) << 16;
++    }
++
++    private class VertexPointer implements VertexData {
++        protected int bytePointer = 0;
++
++        @Override
++        public float x() {
++            if (hasPosition) return buffer.getFloat(bytePointer + positionOffset);
++            return 0;
++        }
++
++        @Override
++        public float y() {
++            if (hasPosition) return buffer.getFloat(bytePointer + positionOffset + 4);
++            return 0;
++        }
++
++        @Override
++        public float z() {
++            if (hasPosition) return buffer.getFloat(bytePointer + positionOffset + 8);
++            return 0;
++        }
++
++        @Override
++        public Vec3 position() {
++            if (hasPosition) return new Vec3(buffer.getFloat(bytePointer + positionOffset), buffer.getFloat(bytePointer + positionOffset + 4), buffer.getFloat(bytePointer + positionOffset + 8));
++            return Vec3.ZERO;
++        }
++
++        @Override
++        public int argb() {
++            if (hasColor) return readColor(bytePointer + colorOffset);
++            return 0;
++        }
++
++        @Override
++        public float u() {
++            if (hasUV) return buffer.getFloat(bytePointer + uvOffset);
++            return 0;
++        }
++
++        @Override
++        public float v() {
++            if (hasUV) return buffer.getFloat(bytePointer + uvOffset + 4);
++            return 0;
++        }
++
++        @Override
++        public UV uv() {
++            if (hasUV) return new UV(buffer.getFloat(bytePointer + uvOffset), buffer.getFloat(bytePointer + uvOffset + 4));
++            return new UV(0, 0);
++        }
++
++        @Override
++        public int overlay() {
++            if (hasOverlay) return buffer.getInt(bytePointer + overlayOffset);
++            return 0;
++        }
++
++        @Override
++        public int light() {
++            if (hasLight) return buffer.getInt(bytePointer + lightOffset);
++            return 0;
++        }
++
++        @Override
++        public float normalX() {
++            if (hasNormal) return buffer.get(bytePointer + normalOffset) * NORMAL_SCALE;
++            return 0;
++        }
++
++        @Override
++        public float normalY() {
++            if (hasNormal) return buffer.get(bytePointer + normalOffset + 1) * NORMAL_SCALE;
++            return 0;
++        }
++
++        @Override
++        public float normalZ() {
++            if (hasNormal) return buffer.get(bytePointer + normalOffset + 2) * NORMAL_SCALE;
++            return 0;
++        }
++
++        @Override
++        public Vec3 normal() {
++            if (hasNormal) return new Vec3(buffer.get(bytePointer + normalOffset) * NORMAL_SCALE, buffer.get(bytePointer + normalOffset + 1) * NORMAL_SCALE, buffer.get(bytePointer + normalOffset + 2) * NORMAL_SCALE);
++            return Vec3.ZERO;
++        }
++
++        @Override
++        public VertexData asImmutable() {
++            if (fastFormat) {
++                return new ImmutableVertex(buffer.getFloat(bytePointer),
++                        buffer.getFloat(bytePointer + 4),
++                        buffer.getFloat(bytePointer + 8),
++                        readColor(bytePointer + 12),
++                        buffer.getFloat(bytePointer + 16),
++                        buffer.getFloat(bytePointer + 20),
++                        buffer.getInt(bytePointer + 24),
++                        buffer.getInt(bytePointer + 28),
++                        buffer.get(bytePointer + 32) * NORMAL_SCALE,
++                        buffer.get(bytePointer + 33) * NORMAL_SCALE,
++                        buffer.get(bytePointer + 34) * NORMAL_SCALE);
++            }
++            return VertexData.super.asImmutable();
+         }
+-        return mutableVertices;
+     }
+ 
+-    private final class VertexIterator implements Iterator<VertexData> {
++    private class VertexIterator extends VertexPointer implements Iterator<VertexData> {
+         private final MutableVertex reusableVertex = VertexData.mutable();
+         private int currentIndex = 0;
+ 
+@@ -163,7 +301,7 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+         }
+     }
+ 
+-    private final class VertexSpliterator implements Spliterator<VertexData> {
++    private class VertexSpliterator extends VertexPointer implements Spliterator<VertexData> {
+         private final MutableVertex reusableVertex = VertexData.mutable();
+         private final int endIndex;
+         private int currentIndex;
+@@ -176,8 +314,7 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+         @Override
+         public boolean tryAdvance(Consumer<? super VertexData> action) {
+             if (currentIndex < endIndex) {
+-                action.accept(readVertexAt(currentIndex, reusableVertex));
+-                currentIndex++;
++                action.accept(readVertexAt(currentIndex++, reusableVertex));
+                 return true;
+             }
+             return false;
+@@ -206,7 +343,17 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+         }
+     }
+ 
+-    private final class PrimitiveReader implements Iterable<VertexData[]> {
++    private class PrimitiveReader implements Iterable<VertexData[]> {
++        private final int primitiveLength, primitiveStride, primitiveCount;
++        private final boolean startWithFirst;
++
++        public PrimitiveReader(VertexFormat.Mode drawMode) {
++            primitiveLength = drawMode.primitiveLength;
++            primitiveStride = drawMode.primitiveStride;
++            primitiveCount = (vertexCount - primitiveLength) / primitiveStride + 1;
++            startWithFirst = drawMode == VertexFormat.Mode.TRIANGLE_FAN;
++        }
++
+         @Override
+         public @NotNull Iterator<VertexData[]> iterator() {
+             return new PrimitiveIterator();
+@@ -217,7 +364,14 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+             return new PrimitiveSpliterator(0, primitiveCount);
+         }
+ 
+-        private final class PrimitiveIterator implements Iterator<VertexData[]> {
++        private void readPrimitiveAt(int index, MutableVertex[] primitive) {
++            int vertexIndex = index * primitiveStride;
++            for (int i = startWithFirst ? 1 : 0; i < primitiveLength; i++) {
++                readVertexAt(vertexIndex + i, primitive[i]);
++            }
++        }
++
++        private class PrimitiveIterator implements Iterator<VertexData[]> {
+             private final MutableVertex[] reusablePrimitive = new MutableVertex[primitiveLength];
+             private int currentIndex = 0;
+ 
+@@ -241,7 +395,7 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+             }
+         }
+ 
+-        private final class PrimitiveSpliterator implements Spliterator<VertexData[]> {
++        private class PrimitiveSpliterator implements Spliterator<VertexData[]> {
+             private final MutableVertex[] reusablePrimitive = new MutableVertex[primitiveLength];
+             private final int endIndex;
+             private int currentIndex;
+@@ -288,9 +442,10 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+                 return ORDERED | SIZED | SUBSIZED | NONNULL;
+             }
+         }
++
+     }
+ 
+-    private final class FastQuadReader implements Iterable<VertexData[]> {
++    private class FastQuadReader implements Iterable<VertexData[]> {
+         private final int quadCount = vertexCount / 4;
+ 
+         @Override
+@@ -344,7 +499,7 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
+             }
+         }
+ 
+-        private final class FastQuadSpliterator implements Spliterator<VertexData[]> {
++        private class FastQuadSpliterator implements Spliterator<VertexData[]> {
+             private final MutableVertex[] reusableQuad = new MutableVertex[4];
+             private final int endIndex;
+             private int currentIndex;
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java new/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
+index 56770e3..0ac2717 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/MultiVertexCatcher.java
+@@ -1,34 +1,47 @@
+ package com.xtracr.realcamera.renderer;
+ 
++import com.google.common.collect.ImmutableMap;
+ import com.mojang.blaze3d.vertex.BufferBuilder;
+-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+-import com.mojang.blaze3d.vertex.MeshData;
++import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+-import it.unimi.dsi.fastutil.objects.Object2ObjectSortedMaps;
+ import net.minecraft.client.renderer.MultiBufferSource;
+ import net.minecraft.client.renderer.RenderType;
+ import org.jetbrains.annotations.NotNull;
+ 
+ import java.util.Arrays;
+-import java.util.SequencedMap;
++import java.util.SortedMap;
+ import java.util.function.Consumer;
+ 
+ public interface MultiVertexCatcher extends MultiBufferSource {
++    static MultiVertexCatcher defaultImpl() {
++        return MeshCatcher.INSTANCE;
++    }
++
+     static MultiVertexCatcher create() {
+         return new MeshCatcher();
+     }
+ 
++    void clear();
++
+     void forEachBuffer(Consumer<BuiltIterableBuffer> consumer);
+ 
+-    void clear();
++    default void endCatching(Consumer<BuiltIterableBuffer> consumer) {
++        try {
++            forEachBuffer(consumer);
++        } finally {
++            clear();
++        }
++    }
+ 
+     class MeshCatcher extends MultiBufferSource.BufferSource implements MultiVertexCatcher {
+-        private final SequencedMap<RenderType, ByteBufferBuilderPool> bufferPools = new Object2ObjectLinkedOpenHashMap<>();
+-        private final SequencedMap<MeshData, RenderType> caughtMeshes = new Object2ObjectLinkedOpenHashMap<>();
++        private static final MeshCatcher INSTANCE = new MeshCatcher();
++        protected final SortedMap<RenderType, BufferBuilder> startedBuilders = new Object2ObjectLinkedOpenHashMap<>();
++        private final SortedMap<RenderType, BufferBuilderPool> bufferPools = new Object2ObjectLinkedOpenHashMap<>();
++        private final SortedMap<RenderedBuffer, RenderType> caughtMeshes = new Object2ObjectLinkedOpenHashMap<>();
+ 
+         protected MeshCatcher() {
+-            super(new ByteBufferBuilder(0), Object2ObjectSortedMaps.emptyMap());
++            super(new BufferBuilder(0), ImmutableMap.of());
+         }
+ 
+         @Override
+@@ -37,24 +50,35 @@ public interface MultiVertexCatcher extends MultiBufferSource {
+             if (bufferBuilder != null) {
+                 endBatch(renderType, bufferBuilder);
+             }
+-            ByteBufferBuilderPool bufferPool = bufferPools.computeIfAbsent(renderType, type -> new ByteBufferBuilderPool(type.bufferSize()));
+-            bufferBuilder = new BufferBuilder(bufferPool.getBuffer(), renderType.mode(), renderType.format());
++            bufferBuilder = nextBuilder(renderType);
+             startedBuilders.put(renderType, bufferBuilder);
++            bufferBuilder.begin(renderType.mode(), renderType.format());
+             return bufferBuilder;
+         }
+ 
+-        @Override
+-        public void forEachBuffer(Consumer<BuiltIterableBuffer> consumer) {
+-            endBatch();
+-            caughtMeshes.forEach((meshData, renderType) ->
+-                consumer.accept(BuiltIterableBuffer.buildFrom(renderType, meshData)));
++        private @NotNull BufferBuilder nextBuilder(RenderType renderType) {
++            return bufferPools.computeIfAbsent(renderType, type -> new BufferBuilderPool(type.bufferSize())).getBuffer();
+         }
+ 
+         @Override
+         public void clear() {
+-            caughtMeshes.keySet().forEach(MeshData::close);
++            startedBuilders.clear();
++            for (RenderedBuffer meshData : caughtMeshes.keySet()) {
++                meshData.release();
++            }
+             caughtMeshes.clear();
+-            bufferPools.values().forEach(ByteBufferBuilderPool::release);
++            bufferPools.values().forEach(BufferBuilderPool::release);
++        }
++
++        @Override
++        public void forEachBuffer(Consumer<BuiltIterableBuffer> consumer) {
++            endBatch();
++            int meshOrdinal = 0;
++            for (var entry : caughtMeshes.entrySet()) {
++                RenderedBuffer meshData = entry.getKey();
++                RenderType renderType = entry.getValue();
++                consumer.accept(BuiltIterableBuffer.buildFrom(renderType, meshData, meshOrdinal++));
++            }
+         }
+ 
+         @Override
+@@ -65,31 +89,36 @@ public interface MultiVertexCatcher extends MultiBufferSource {
+         }
+ 
+         @Override
+-        protected void endBatch(RenderType renderType, BufferBuilder bufferBuilder) {
+-            MeshData meshData = bufferBuilder.build();
+-            if (meshData != null) {
+-                caughtMeshes.put(meshData, renderType);
++        public void endBatch(RenderType renderType) {
++            BufferBuilder bufferBuilder = startedBuilders.remove(renderType);
++            if (bufferBuilder != null) {
++                endBatch(renderType, bufferBuilder);
+             }
+         }
+ 
+-        private static class ByteBufferBuilderPool {
++        protected void endBatch(RenderType renderType, BufferBuilder bufferBuilder) {
++            RenderedBuffer meshData = bufferBuilder.end();
++            caughtMeshes.put(meshData, renderType);
++        }
++
++        private static class BufferBuilderPool {
+             private final int bufferSize;
+-            private ByteBufferBuilder[] pool = new ByteBufferBuilder[0];
++            private BufferBuilder[] pool = new BufferBuilder[0];
+             private int next = 0;
+ 
+-            public ByteBufferBuilderPool(int bufferSize) {
++            public BufferBuilderPool(int bufferSize) {
+                 this.bufferSize = bufferSize;
+             }
+ 
+-            public ByteBufferBuilder getBuffer() {
+-                ByteBufferBuilder byteBufferBuilder;
++            public BufferBuilder getBuffer() {
++                BufferBuilder bufferBuilder;
+                 if (next < pool.length) {
+-                    byteBufferBuilder = pool[next++];
++                    bufferBuilder = pool[next++];
+                 } else {
+                     pool = Arrays.copyOf(pool, pool.length + 1);
+-                    pool[next++] = byteBufferBuilder = new ByteBufferBuilder(bufferSize);
++                    pool[next++] = bufferBuilder = new BufferBuilder(bufferSize);
+                 }
+-                return byteBufferBuilder;
++                return bufferBuilder;
+             }
+ 
+             public void release() {
+diff --git old/common/src/main/java/com/xtracr/realcamera/renderer/state/VertexData.java new/common/src/main/java/com/xtracr/realcamera/renderer/state/VertexData.java
+index c8c2a08..11674e5 100644
+--- old/common/src/main/java/com/xtracr/realcamera/renderer/state/VertexData.java
++++ new/common/src/main/java/com/xtracr/realcamera/renderer/state/VertexData.java
+@@ -22,26 +22,6 @@ public interface VertexData {
+         return immutable;
+     }
+ 
+-    static Vec3 position(VertexData[] vertices, float u, float v) {
+-        if (vertices.length < 3) return vertices[0].position();
+-        float u0 = vertices[0].u(), v0 = vertices[0].v(), u1 = vertices[1].u(), v1 = vertices[1].v(), u2 = vertices[2].u(), v2 = vertices[2].v();
+-        float alpha = ((u - u1) * (v1 - v2) - (v - v1) * (u1 - u2)) / ((u0 - u1) * (v1 - v2) - (v0 - v1) * (u1 - u2)),
+-                beta = ((u - u2) * (v2 - v0) - (v - v2) * (u2 - u0)) / ((u1 - u2) * (v2 - v0) - (v1 - v2) * (u2 - u0));
+-        return vertices[0].position().scale(alpha).add(vertices[1].position().scale(beta)).add(vertices[2].position().scale(1 - alpha - beta));
+-    }
+-
+-    static Vec3 normal(VertexData[] vertices) {
+-        return switch (vertices.length) {
+-            case 0 -> Vec3.ZERO;
+-            case 1 -> vertices[0].normal();
+-            case 2 -> vertices[1].position().subtract(vertices[0].position()).normalize();
+-            default -> {
+-                Vec3 a = vertices[0].position(), b = vertices[1].position(), c = vertices[2].position();
+-                yield b.subtract(a).cross(c.subtract(a)).normalize();
+-            }
+-        };
+-    }
+-
+     static boolean containsUV(VertexData[] vertices, float u, float v) {
+         return switch (vertices.length) {
+             case 3 -> MathUtil.pointInTriangle(u, v,
+@@ -72,6 +52,26 @@ public interface VertexData {
+         };
+     }
+ 
++    static Vec3 position(VertexData[] vertices, float u, float v) {
++        if (vertices.length < 3) return vertices[0].position();
++        float u0 = vertices[0].u(), v0 = vertices[0].v(), u1 = vertices[1].u(), v1 = vertices[1].v(), u2 = vertices[2].u(), v2 = vertices[2].v();
++        float alpha = ((u - u1) * (v1 - v2) - (v - v1) * (u1 - u2)) / ((u0 - u1) * (v1 - v2) - (v0 - v1) * (u1 - u2)),
++                beta = ((u - u2) * (v2 - v0) - (v - v2) * (u2 - u0)) / ((u1 - u2) * (v2 - v0) - (v1 - v2) * (u2 - u0));
++        return vertices[0].position().scale(alpha).add(vertices[1].position().scale(beta)).add(vertices[2].position().scale(1 - alpha - beta));
++    }
++
++    static Vec3 normal(VertexData[] vertices) {
++        return switch (vertices.length) {
++            case 0 -> Vec3.ZERO;
++            case 1 -> vertices[0].normal();
++            case 2 -> vertices[1].position().subtract(vertices[0].position()).normalize();
++            default -> {
++                Vec3 a = vertices[0].position(), b = vertices[1].position(), c = vertices[2].position();
++                yield b.subtract(a).cross(c.subtract(a)).normalize();
++            }
++        };
++    }
++
+     float x();
+ 
+     float y();
+@@ -113,19 +113,23 @@ public interface VertexData {
+     default void render(VertexConsumer buffer, Matrix4f positionMatrix, Matrix3f normalMatrix) {
+         Vector3f pos = new Vector3f(x(), y(), z()).mulPosition(positionMatrix);
+         Vector3f normal = new Vector3f(normalX(), normalY(), normalZ()).mul(normalMatrix);
+-        buffer.addVertex(pos.x(), pos.y(), pos.z(), argb(), u(), v(), overlay(), light(), normal.x(), normal.y(), normal.z());
++        buffer.vertex(pos.x(), pos.y(), pos.z(),
++                (float) (argb() >> 16 & 0xFF) / 255, (float) (argb() >> 8 & 0xFF) / 255, (float) (argb() & 0xFF) / 255, (float) (argb() >>> 24) / 255,
++                u(), v(), overlay(), light(), normal.x(), normal.y(), normal.z());
+     }
+ 
+     default void render(VertexConsumer buffer) {
+-        buffer.addVertex(x(), y(), z(), argb(), u(), v(), overlay(), light(), normalX(), normalY(), normalZ());
++        buffer.vertex(x(), y(), z(),
++                (float) (argb() >> 16 & 0xFF) / 255, (float) (argb() >> 8 & 0xFF) / 255, (float) (argb() & 0xFF) / 255, (float) (argb() >>> 24) / 255,
++                u(), v(), overlay(), light(), normalX(), normalY(), normalZ());
+     }
+ 
+     record UV(float u, float v) {
+         @Override
+         public boolean equals(Object o) {
+             if (this == o) return true;
+-            if (!(o instanceof UV(float u1, float v1))) return false;
+-            return Float.compare(u, u1) == 0 && Float.compare(v, v1) == 0;
++            if (!(o instanceof UV uv)) return false;
++            return Float.compare(u, uv.u) == 0 && Float.compare(v, uv.v) == 0;
+         }
+ 
+         @Override
+@@ -140,4 +144,5 @@ public interface VertexData {
+             return this;
+         }
+     }
++
+ }
+diff --git old/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java new/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java
+index 2399504..da26def 100644
+--- old/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java
++++ new/common/src/main/java/com/xtracr/realcamera/util/RenderTypeCache.java
+@@ -3,25 +3,29 @@ package com.xtracr.realcamera.util;
+ import com.google.common.cache.CacheBuilder;
+ import com.google.common.cache.CacheLoader;
+ import com.google.common.cache.LoadingCache;
++import com.xtracr.realcamera.mixin.accessor.CompositeRenderTypeAccessor;
++import com.xtracr.realcamera.mixin.accessor.CompositeStateAccessor;
++import com.xtracr.realcamera.mixin.accessor.EmptyTextureStateShardAccessor;
+ import com.xtracr.realcamera.renderer.state.VertexData.UV;
+ import it.unimi.dsi.fastutil.objects.Object2IntMap;
+ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
++import net.minecraft.client.renderer.RenderStateShard;
+ import net.minecraft.client.renderer.RenderType;
++import com.mojang.blaze3d.vertex.VertexFormat;
++import net.minecraft.resources.ResourceLocation;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+ 
++import java.util.Optional;
+ import java.util.concurrent.TimeUnit;
+-import java.util.regex.Matcher;
+-import java.util.regex.Pattern;
+ 
+ public final class RenderTypeCache {
+-    private static final Pattern TEXTURE_ID_PATTERN = Pattern.compile("texture\\[Optional\\[(.*?)]");
+     private static final LoadingCache<RenderType, String> TEXTURE_ID_CACHE = CacheBuilder.newBuilder()
+             .maximumSize(64)
+             .expireAfterAccess(60, TimeUnit.SECONDS)
+             .build(new TextureIdCacheLoader());
+-    private static final LoadingCache<RenderType, Object2IntMap<UV>> PRIMITIVE_CACHE = CacheBuilder.newBuilder()
+-            .maximumSize(64)
++    private static final LoadingCache<PrimitiveLayoutKey, Object2IntMap<UV>> PRIMITIVE_CACHE = CacheBuilder.newBuilder()
++            .maximumSize(256)
+             .expireAfterAccess(60, TimeUnit.SECONDS)
+             .build(new PrimitiveCacheLoader());
+ 
+@@ -29,26 +33,39 @@ public final class RenderTypeCache {
+         return TEXTURE_ID_CACHE.getUnchecked(renderType);
+     }
+ 
+-    public static @Nullable Object2IntMap<UV> getPrimitiveCache(RenderType renderType) {
+-        return PRIMITIVE_CACHE.getIfPresent(renderType);
++    public static @Nullable Object2IntMap<UV> getPrimitiveCache(PrimitiveLayoutKey layoutKey) {
++        return PRIMITIVE_CACHE.getIfPresent(layoutKey);
++    }
++
++    public static void cachePrimitive(PrimitiveLayoutKey layoutKey, UV uv, int primitiveIndex) {
++        PRIMITIVE_CACHE.getUnchecked(layoutKey).put(uv, primitiveIndex);
+     }
+ 
+-    public static void cachePrimitive(RenderType renderType, UV uv, int primitiveIndex) {
+-        PRIMITIVE_CACHE.getUnchecked(renderType).put(uv, primitiveIndex);
++    public static void invalidatePrimitiveCache(PrimitiveLayoutKey layoutKey) {
++        PRIMITIVE_CACHE.invalidate(layoutKey);
+     }
+ 
+     private static class TextureIdCacheLoader extends CacheLoader<RenderType, String> {
+         @Override
+         public @NotNull String load(@NotNull RenderType renderType) {
+-            String renderTypeName = renderType.toString();
+-            Matcher matcher = TEXTURE_ID_PATTERN.matcher(renderTypeName);
+-            return matcher.find() ? matcher.group(1) : renderTypeName;
++            try {
++                RenderType.CompositeState state = ((CompositeRenderTypeAccessor) (Object) renderType).invokeState();
++                RenderStateShard.EmptyTextureStateShard textureState = ((CompositeStateAccessor) (Object) state).getTextureState();
++                Optional<ResourceLocation> textureId = ((EmptyTextureStateShardAccessor) (Object) textureState).invokeCutoutTexture();
++                if (textureId.isPresent()) return textureId.get().toString();
++            } catch (ClassCastException | NullPointerException ignored) {
++            }
++            return renderType.toString();
+         }
+     }
+ 
+-    private static class PrimitiveCacheLoader extends CacheLoader<RenderType, Object2IntMap<UV>> {
++    public record PrimitiveLayoutKey(RenderType renderType, String textureId, VertexFormat.Mode mode,
++                                     int vertexSize, int vertexCount, int primitiveLength, int primitiveCount,
++                                     int meshOrdinal, int vertexLayoutHash) { }
++
++    private static class PrimitiveCacheLoader extends CacheLoader<PrimitiveLayoutKey, Object2IntMap<UV>> {
+         @Override
+-        public @NotNull Object2IntMap<UV> load(@NotNull RenderType renderType) {
++        public @NotNull Object2IntMap<UV> load(@NotNull PrimitiveLayoutKey layoutKey) {
+             Object2IntOpenHashMap<UV> map = new Object2IntOpenHashMap<>(4);
+             map.defaultReturnValue(-1);
+             return map;
+diff --git old/common/src/main/resources/realcamera-common.mixins.json new/common/src/main/resources/realcamera-common.mixins.json
+index 7d6314f..cf5c1e9 100644
+--- old/common/src/main/resources/realcamera-common.mixins.json
++++ new/common/src/main/resources/realcamera-common.mixins.json
+@@ -1,5 +1,6 @@
+ {
+   "required": true,
++  "plugin": "com.xtracr.realcamera.compat.OptionalMixinPlugin",
+   "minVersion": "0.8.5",
+   "package": "com.xtracr.realcamera.mixin",
+   "compatibilityLevel": "JAVA_21",
+@@ -10,12 +11,16 @@
+     "MixinFishingHookRenderer",
+     "MixinGameRenderer",
+     "MixinGui",
++    "MixinIrisShadowRenderer",
+     "MixinItem",
+     "MixinItemInHandRenderer",
+     "MixinLevelRenderer",
+     "MixinLocalPlayer",
+     "MixinPlayerRenderer",
+     "MixinStuckInBodyLayer",
++    "accessor.CompositeRenderTypeAccessor",
++    "accessor.CompositeStateAccessor",
++    "accessor.EmptyTextureStateShardAccessor",
+     "accessor.GameRendererAccessor",
+     "accessor.PlayerRendererAccessor"
+   ],
+diff --git old/common/src/main/resources/realcamera.accesswidener new/common/src/main/resources/realcamera.accesswidener
+index 246b879..757ae26 100644
+--- old/common/src/main/resources/realcamera.accesswidener
++++ new/common/src/main/resources/realcamera.accesswidener
+@@ -1,2 +1,4 @@
+-accessWidener   v2  named
+-extendable method net/minecraft/client/renderer/MultiBufferSource$BufferSource endBatch (Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
+\ No newline at end of file
++accessWidener v2 named
++accessible class net/minecraft/client/renderer/RenderType$CompositeRenderType
++accessible class net/minecraft/client/renderer/RenderType$CompositeState
++accessible class net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard
+diff --git old/fabric/src/main/resources/fabric.mod.json new/fabric/src/main/resources/fabric.mod.json
+index 215e009..b14980e 100644
+--- old/fabric/src/main/resources/fabric.mod.json
++++ new/fabric/src/main/resources/fabric.mod.json
+@@ -29,9 +29,9 @@
+   ],
+   "accessWidener": "realcamera.accesswidener",
+   "depends": {
+-    "fabricloader": "*",
++    "fabricloader": ">=0.19.3",
+     "fabric-api": "*",
+-    "minecraft": "1.21.1",
++    "minecraft": "@MINECRAFT@",
+     "java": ">=21"
+   },
+   "recommends": {
+diff --git old/neoforge/src/main/resources/META-INF/accesstransformer.cfg new/neoforge/src/main/resources/META-INF/accesstransformer.cfg
+index 3e6e0b9..37595bc 100644
+--- old/neoforge/src/main/resources/META-INF/accesstransformer.cfg
++++ new/neoforge/src/main/resources/META-INF/accesstransformer.cfg
+@@ -1 +1,3 @@
+-protected net.minecraft.client.renderer.MultiBufferSource$BufferSource endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V
+\ No newline at end of file
++public net.minecraft.client.renderer.RenderType$CompositeRenderType
++public net.minecraft.client.renderer.RenderType$CompositeState
++public net.minecraft.client.renderer.RenderStateShard$EmptyTextureStateShard
+diff --git old/neoforge/src/main/resources/META-INF/neoforge.mods.toml new/neoforge/src/main/resources/META-INF/neoforge.mods.toml
+index b83a368..a3ac208 100644
+--- old/neoforge/src/main/resources/META-INF/neoforge.mods.toml
++++ new/neoforge/src/main/resources/META-INF/neoforge.mods.toml
+@@ -25,21 +25,21 @@ Make the camera more realistic in the first-person view.
+ [[dependencies.realcamera]]
+ modId = "neoforge"
+ type = "required"
+-versionRange = "[21,)"
++versionRange = "@LOADER_RANGE@"
+ ordering = "NONE"
+ side = "BOTH"
+ 
+ [[dependencies.realcamera]]
+ modId = "minecraft"
+ type = "required"
+-versionRange = "[1.21.1,21.2)"
++versionRange = "[@MINECRAFT@]"
+ ordering = "NONE"
+ side = "BOTH"
+ 
+ [[dependencies.realcamera]]
+ modId = "cloth_config"
+ type = "optional"
+-versionRange = "[15.0,)"
++versionRange = "@CLOTH_RANGE@"
+ ordering = "NONE"
+ side = "CLIENT"
+ [dependencies.realcamera.mc-publish]

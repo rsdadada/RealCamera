@@ -1,0 +1,57 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/DisableConfig.java new/common/src/main/java/com/xtracr/realcamera/config/DisableConfig.java
+index 4572c85..5504eb4 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/DisableConfig.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/DisableConfig.java
+@@ -3,13 +3,16 @@ package com.xtracr.realcamera.config;
+ import com.google.gson.annotations.JsonAdapter;
+ import com.xtracr.realcamera.config.codec.DisableConfigAdapter;
+ import com.xtracr.realcamera.renderer.state.VertexData;
+-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
++import it.unimi.dsi.fastutil.longs.Long2ByteMap;
++import it.unimi.dsi.fastutil.longs.Long2ByteMaps;
++import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+ 
+ import java.util.List;
+ 
+ @JsonAdapter(DisableConfigAdapter.class)
+ public final class DisableConfig {
+-    private final LongOpenHashSet disabledUVs = new LongOpenHashSet(), enabledUVs = new LongOpenHashSet();
++    private static final byte VISIBLE = 1, HIDDEN = 2;
++    private final Long2ByteMap uvResults;
+     private final String name;
+     private final String textureId;
+     private final boolean disableAll;
+@@ -20,6 +23,7 @@ public final class DisableConfig {
+         this.textureId = textureId;
+         this.disableAll = disableAll;
+-        this.rectangles = rectangles;
++        this.rectangles = List.copyOf(rectangles);
++        uvResults = this.rectangles.isEmpty() ? Long2ByteMaps.EMPTY_MAP : new Long2ByteOpenHashMap();
+     }
+ 
+     public String name() {
+@@ -39,16 +43,18 @@ public final class DisableConfig {
+     }
+ 
+     public boolean disable(VertexData vertex) {
+-        final float u = vertex.u(), v = vertex.v();
+-        final long packed = (long) Float.floatToIntBits(u) << 32 | Float.floatToIntBits(v);
+-        if (enabledUVs.contains(packed)) return false;
+-        if (disabledUVs.contains(packed)) return true;
++        if (rectangles.isEmpty()) return false;
++        float u = vertex.u(), v = vertex.v();
++        // A negative V must not sign-extend into the high 32 bits containing U.
++        long packed = (long) Float.floatToRawIntBits(u) << 32 | Integer.toUnsignedLong(Float.floatToRawIntBits(v));
++        byte cached = uvResults.get(packed);
++        if (cached != 0) return cached == HIDDEN;
+         for (UVRectangle rect : rectangles) {
+             if (!rect.contains(u, v)) continue;
+-            disabledUVs.add(packed);
++            uvResults.put(packed, HIDDEN);
+             return true;
+         }
+-        enabledUVs.add(packed);
++        uvResults.put(packed, VISIBLE);
+         return false;
+     }
+ }

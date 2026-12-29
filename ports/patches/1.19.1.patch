@@ -1,0 +1,13 @@
+diff --git old/common/src/main/java/com/xtracr/realcamera/config/ConfigScreen.java new/common/src/main/java/com/xtracr/realcamera/config/ConfigScreen.java
+index ce85589..f6399e0 100644
+--- old/common/src/main/java/com/xtracr/realcamera/config/ConfigScreen.java
++++ new/common/src/main/java/com/xtracr/realcamera/config/ConfigScreen.java
+@@ -144,7 +144,7 @@ public class ConfigScreen {
+                 .setDefaultValue(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_LALT))
+                 .setAllowMouse(false)
+                 .setAllowModifiers(false)
+-                .setSaveConsumer(k -> config.binding.screenModifierKey = k.getName())
++                .setKeySaveConsumer(k -> config.binding.screenModifierKey = k.getName())
+                 .build());
+         binding.addEntry(entryBuilder.startBooleanToggle(LocUtil.CONFIG_OPTION("legacyBindingMode"), config.binding.legacyMode)
+                 .setDefaultValue(false)
