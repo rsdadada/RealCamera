@@ -1,0 +1,20 @@
+org.gradle.jvmargs=-Xmx2304m -XX:+UseG1GC -XX:ActiveProcessorCount=6
+org.gradle.configuration-cache=false
+org.gradle.workers.max=4
+org.gradle.parallel=false
+
+java_version={java}
+minecraft_version={mc}
+enabled_platforms=fabric,{loader}
+loom_version={loom}
+fabric_loader_version={fabric_loader}
+{loader}_version={loader_version}
+moddev_version={moddev}
+
+mod_id=realcamera
+mod_version={mod}
+mod_group_id=com.xtracr.realcamera
+
+fabric_api_version={api}
+cloth_config_version={cloth}
+modmenu_version={modmenu}
