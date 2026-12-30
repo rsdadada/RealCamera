@@ -8,6 +8,7 @@
   "client": [
     "MixinCamera",
     "MixinFishingHookRenderer",
+    "MixinFirstPersonWrapper",
     "MixinGameRenderer",
     "MixinGui",
     "MixinItem",
