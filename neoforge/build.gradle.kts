@@ -35,6 +35,7 @@ dependencies {
     // Cloth Config
     runtimeOnly("me.shedaniel.cloth:cloth-config-neoforge:$clothConfigVersion")
 
+
     implementation(commonProject.sourceSets.main.get().output)
 }
 
@@ -95,5 +96,28 @@ publishing {
             artifact(tasks.jar)
             artifact(sourcesJarTask)
         }
+    }
+}
+
+// FML 3.0.18 looks up the first path starting with "neoforge-<version>".
+// The resources jar also matches and must not be selected as the classes jar.
+tasks.matching { it.name == "writeNeoforgeClientLegacyClasspath" }.configureEach {
+    dependsOn("createMinecraftArtifacts")
+    val paths = layout.buildDirectory.file("moddev/neoforgeClientLegacyClasspath.txt")
+    val classes = layout.buildDirectory.file("moddev/artifacts/neoforge-$neoforgeVersion.jar")
+    doLast {
+        val file = paths.get().asFile
+        val entries = listOf(classes.get().asFile.absolutePath) + file.readLines()
+        file.writeText(entries.distinct().joinToString(System.lineSeparator(), postfix = System.lineSeparator()))
+    }
+}
+
+// This FML version reads the exploded mod paths from the environment.
+tasks.withType<JavaExec>().configureEach {
+    if (name == "runNeoforgeClient") doFirst {
+        val folders = sourceSets.main.get().output.files + commonProject.sourceSets.main.get().output.files
+        environment("MOD_CLASSES", folders.filter { it.isDirectory }.joinToString(File.pathSeparator) {
+            "$modId%%${it.absolutePath}"
+        })
     }
 }

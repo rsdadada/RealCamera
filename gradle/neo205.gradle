@@ -1,0 +1,93 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+// NeoForge 20.5 predates Gradle Module Metadata. Build the missing variants
+// from the published userdev bundle and the exact NeoForm revision it pins.
+def neo = '20.5.21-beta'
+def form = '1.20.5-20240423.152201'
+def repository = rootProject.file('.gradle/neo205')
+def groupPath = new File(repository, 'net/neoforged')
+def endpoint = 'https://maven.neoforged.net/releases/net/neoforged/'
+def sha256 = { File f -> MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() }
+def download = { String module, String version, String suffix, String checksum ->
+    String path = "${module}/${version}/${module}-${version}${suffix}"
+    File artifact = new File(groupPath, path)
+    if (artifact.isFile() && sha256(artifact) == checksum) return artifact
+    if (gradle.startParameter.offline) throw new GradleException("Missing or invalid ${path} in the local NeoForge cache")
+    artifact.parentFile.mkdirs()
+    def connection = URI.create(endpoint + path).toURL().openConnection()
+    connection.connectTimeout = 30_000
+    connection.readTimeout = 90_000
+    byte[] data = connection.inputStream.withCloseable { it.bytes }
+    if (MessageDigest.getInstance('SHA-256').digest(data).encodeHex().toString() != checksum)
+        throw new GradleException("Unexpected SHA-256 for ${path}")
+    artifact.bytes = data
+    artifact
+}
+
+def userdev = download('neoforge', neo, '-userdev.jar', 'be86e07a44fbb21e15a4f8dc4fedf176546b5707e50016bc24b8df7f0c0d82c0')
+def universal = download('neoforge', neo, '-universal.jar', '060f9d9860cf79aed21f724d854cede4058d0b6f55771c38e4af2df1eb77b13c')
+def sources = download('neoforge', neo, '-sources.jar', '6da7785e56ac3e17c3ff506d51f75df118acafd20f9dd46c9eaf5787024ae46d')
+def mappings = download('neoform', form, '.zip', '5b931f13cda4bd7d8d2ea6b333e479fde0113b6e57ef6a14a6b627db1ff54d6b')
+def readConfig = { File archive ->
+    new ZipFile(archive).withCloseable { zip -> zip.getInputStream(zip.getEntry('config.json')).bytes }
+}
+def configFile = new File(userdev.parentFile, "neoforge-${neo}-moddev-config.json")
+configFile.bytes = readConfig(userdev)
+def config = new JsonSlurper().parse(configFile, 'UTF-8')
+def description = new JsonSlurper().parse(readConfig(mappings), 'UTF-8')
+def formId = "net.neoforged:neoform:${form}"
+if (config.mcp != "${formId}@zip") throw new GradleException("Unexpected NeoForm revision ${config.mcp}")
+
+def dependency = { String coordinate, String capability = null, boolean transitive = false ->
+    def (id, ext) = coordinate.tokenize('@')
+    def (group, module, version, classifier) = id.tokenize(':')
+    def dep = [group: group, module: module, version: [requires: version]]
+    if (capability) dep.requestedCapabilities = [[group: group, name: capability]]
+    if (!transitive) dep.excludes = [[group: '*', module: '*']]
+    if (classifier || ext == 'zip') {
+        def artifact = [name: module, type: ext ?: 'jar', extension: ext ?: 'jar']
+        if (classifier) artifact.classifier = classifier
+        dep.thirdPartyCompatibility = [artifactSelector: artifact]
+    }
+    dep
+}
+def variant = { String name, Map attrs, List deps = [], File artifact = null, String capability = null, String version = neo ->
+    def data = [name: name, attributes: attrs.collectEntries { k, v -> [("org.gradle." + k): v] }]
+    if (deps) data.dependencies = deps
+    if (artifact) data.files = [[name: artifact.name, url: artifact.name, size: artifact.length(), sha256: sha256(artifact)]]
+    if (capability) data.capabilities = [[group: 'net.neoforged', name: capability, version: version]]
+    data
+}
+def publish = { String name, String version, List variants ->
+    File out = new File(groupPath, "${name}/${version}/${name}-${version}.module")
+    def component = [group: 'net.neoforged', module: name, version: version]
+    out.setText(JsonOutput.toJson([formatVersion: '1.1', component: component, variants: variants]), 'UTF-8')
+}
+def tools = description.functions.values()*.version.unique().collect { dependency(it) }
+def api = description.libraries.joined.collect { dependency(it) }
+def minecraft = dependency('net.neoforged:minecraft-dependencies:1.20.5', null, true)
+def jvm = ['jvm.version': 21]
+publish('neoform', form, [
+    variant('neoformData', jvm, tools, mappings, 'neoform', form),
+    variant('neoformRuntimeElements', jvm + [usage: 'java-runtime'], [minecraft], null, 'neoform-dependencies', form),
+    variant('neoformApiElements', jvm + [usage: 'java-api'], api + [minecraft], null, 'neoform-dependencies', form)
+])
+def common = ['dependency.bundling': 'external']
+def data = common + [category: 'data']
+def library = common + [category: 'library']
+def libs = [dependency(formId, 'neoform-dependencies', true), dependency(config.mcp)]
+libs += config.libraries.findAll { !it.startsWith(formId) }.collect { dependency(it) }
+def modules = config.modules.collect { dependency(it) }
+publish('neoforge', neo, [
+    variant('modDevBundle', data, [dependency(formId, 'neoform', true)], userdev, 'neoforge-moddev-bundle'),
+    variant('modDevConfig', data, [], configFile, 'neoforge-moddev-config'),
+    variant('universalJar', library + [libraryelements: 'jar', usage: 'java-runtime'], [], universal),
+    variant('sourcesElements', common + [category: 'documentation', docstype: 'sources', usage: 'java-runtime'], [], sources),
+    variant('modDevApiElements', library + [usage: 'java-api'], libs, null, 'neoforge-dependencies'),
+    variant('modDevRuntimeElements', library + [usage: 'java-runtime'], libs, null, 'neoforge-dependencies'),
+    variant('modDevModulePath', library, modules, null, 'neoforge-moddev-module-path')
+])
