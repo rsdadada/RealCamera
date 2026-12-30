@@ -30,7 +30,7 @@ public class CompatibilityHelper {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
         if (isModLoaded("entity_model_features")) EMFCompat.initialize();
-        if (isModLoaded("yes_steve_model")) YSMCompat.register();
+        if (isModLoaded("yes_steve_model") || isModLoaded("ysm")) YSMCompat.register();
         if (isModLoaded("firstperson")) try {
             // Only suppress the second body while Real Camera draws its own.
             Class<?> api = Class.forName("dev.tr7zw.firstperson.api.FirstPersonAPI");
