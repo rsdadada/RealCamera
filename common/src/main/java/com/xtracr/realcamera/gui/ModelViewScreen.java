@@ -56,7 +56,7 @@ public final class ModelViewScreen extends Screen {
     private static final int SIDE_PANEL_BG = 0xFF444444, CENTER_PANEL_BG = 0xFF222222;
     private static final int DEFAULT_SCALE = 80, MIN_SCALE = 16, MAX_SCALE = 1024;
     private static final int CONFIG_NAME_MAX_LENGTH = 20;
-    private static final ResourceLocation LEGACY_TARGET = ResourceLocation.fromNamespaceAndPath("legacy", "head");
+    private static final ResourceLocation LEGACY_TARGET = new ResourceLocation("legacy", "head");
     private final int widgetWidth = 42, widgetHeight = 18, wideWidgetWidth = widgetWidth * 2 + 4, compactWidgetWidth = widgetWidth * 2 - 18;
     private int x, y, xSize, ySize, middleWidth, page = 0;
     private InputConstants.Key modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
@@ -163,7 +163,7 @@ public final class ModelViewScreen extends Screen {
             ResourceLocation id = RealCameraCore.currentTarget();
             List<BindTarget> targets = visibleTargets();
             loadBindTarget(targets.stream().filter(target -> Objects.equals(target.id(), id)).findFirst()
-                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "new")) : targets.getFirst()));
+                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(new ResourceLocation(RealCamera.MOD_ID, "new")) : targets.getFirst()));
         }
         initialized = true;
     }
@@ -670,7 +670,7 @@ public final class ModelViewScreen extends Screen {
 
     private void loadAdjacentBindTarget(int deletedIndex) {
         List<BindTarget> targets = visibleTargets();
-        loadBindTarget(targets.isEmpty() ? BindTarget.blank(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "new"))
+        loadBindTarget(targets.isEmpty() ? BindTarget.blank(new ResourceLocation(RealCamera.MOD_ID, "new"))
                 : targets.get(Math.min(deletedIndex, targets.size() - 1)));
     }
 
@@ -733,7 +733,7 @@ public final class ModelViewScreen extends Screen {
         offsets.bindZ = bindZButton.getValue() == 0;
         offsets.bindRotation = bindRotButton.getValue() == 0;
         ResourceLocation id = draftId();
-        if (id == null) id = ResourceLocation.fromNamespaceAndPath(targetNamespace, "new");
+        if (id == null) id = new ResourceLocation(targetNamespace, "new");
         return new BindTarget(id, targetConfig, new RenderConfig(depthField.getNumber(), configs), offsets, priorityField.getNumber());
     }
 

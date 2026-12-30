@@ -1,19 +1,14 @@
 package com.xtracr.realcamera.renderer;
 
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.xtracr.realcamera.renderer.state.ModelSnapshot;
 import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
-import com.xtracr.realcamera.util.RenderTypeCache;
 import net.minecraft.client.renderer.RenderType;
 
 public final class IdentifiedVertexBuffer extends BuiltIterableBuffer {
-    IdentifiedVertexBuffer(RenderType renderType, String textureId, MeshData meshData) {
-        super(renderType, textureId, meshData);
-    }
-
-    public static IdentifiedVertexBuffer create(RenderType renderType, MeshData meshData) {
-        return new IdentifiedVertexBuffer(renderType, RenderTypeCache.getTextureId(renderType), meshData);
+    IdentifiedVertexBuffer(RenderType renderType, RenderedBuffer meshData, int ordinal) {
+        super(renderType, meshData, ordinal);
     }
 
     /**

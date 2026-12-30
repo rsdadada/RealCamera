@@ -57,6 +57,6 @@ public record BindTarget(
         render.setDisableConfigs(List.of(
                 new RenderConfig.DisableConfig("player_head", textureId, false, List.of(new UVRectangle(0, 0, 1.0f, 0.25f))),
                 new RenderConfig.DisableConfig("dragon_head", "minecraft:textures/entity/enderdragon/dragon.png", true, List.of())));
-        return new BindTarget(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, path), target, render, offsets);
+        return new BindTarget(new ResourceLocation(RealCamera.MOD_ID, path), target, render, offsets);
     }
 }

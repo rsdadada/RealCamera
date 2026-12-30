@@ -1,7 +1,7 @@
 package com.xtracr.realcamera.renderer;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.xtracr.realcamera.renderer.state.MutablePrimitive;
@@ -28,17 +28,33 @@ public class IterableVertexBuffer implements VertexGeometry {
     private final int vertexSize, positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset;
     private final boolean hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fullFormat;
 
-    public IterableVertexBuffer(MeshData meshData) {
+    public IterableVertexBuffer(BufferBuilder.RenderedBuffer meshData) {
         buffer = meshData.vertexBuffer();
-        MeshData.DrawState drawState = meshData.drawState();
+        BufferBuilder.DrawState drawState = meshData.drawState();
         VertexFormat format = drawState.format();
         vertexSize = format.getVertexSize();
-        positionOffset = format.getOffset(VertexFormatElement.POSITION);
-        colorOffset = format.getOffset(VertexFormatElement.COLOR);
-        uvOffset = format.getOffset(VertexFormatElement.UV0);
-        overlayOffset = format.getOffset(VertexFormatElement.UV1);
-        lightOffset = format.getOffset(VertexFormatElement.UV2);
-        normalOffset = format.getOffset(VertexFormatElement.NORMAL);
+        int offset = 0, po = -1, co = -1, uo = -1, oo = -1, lo = -1, no = -1;
+        for (VertexFormatElement element : format.getElements()) {
+            switch (element.getUsage()) {
+                case POSITION -> po = offset;
+                case COLOR -> co = offset;
+                case UV -> {
+                    switch (element.getIndex()) {
+                        case 0 -> uo = offset;
+                        case 1 -> oo = offset;
+                        case 2 -> lo = offset;
+                    }
+                }
+                case NORMAL -> no = offset;
+            }
+            offset += element.getByteSize();
+        }
+        positionOffset = po;
+        colorOffset = co;
+        uvOffset = uo;
+        overlayOffset = oo;
+        lightOffset = lo;
+        normalOffset = no;
         hasPosition = positionOffset != -1;
         hasColor = colorOffset != -1;
         hasUV = uvOffset != -1;

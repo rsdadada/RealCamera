@@ -4,7 +4,6 @@ import com.xtracr.realcamera.config.binding.TargetConfig;
 import com.xtracr.realcamera.renderer.IdentifiedGeometry;
 import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData.UV;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3fc;
 import org.joml.Matrix4fc;
@@ -38,7 +37,7 @@ public final class LookupContext {
             readCached(geometry);
         }
         if (mode != LookupMode.CACHE_ONLY && !allPrimitivesFound()) {
-            scan(geometry.primitives(), geometry.renderType(), mode != LookupMode.SCAN_UNCACHED);
+            scan(geometry, mode != LookupMode.SCAN_UNCACHED);
         }
         // Accept vectors after searching, so an invalid first hit is retried on a later find call.
         for (int i = 0; i < vectors.length; i++) {
@@ -85,7 +84,7 @@ public final class LookupContext {
     }
 
     private void readCached(IdentifiedGeometry geometry) {
-        var cache = RenderTypeCache.getPrimitiveCache(geometry.renderType());
+        var cache = RenderTypeCache.getPrimitiveCache(geometry);
         if (cache == null) return;
         for (int i = 0; i < uvs.length; i++) {
             if (primitives[i] != null) continue;
@@ -97,16 +96,16 @@ public final class LookupContext {
         }
     }
 
-    private void scan(Iterable<Primitive> geometry, RenderType renderType, boolean cache) {
+    private void scan(IdentifiedGeometry geometry, boolean cache) {
         int primitiveIndex = 0;
-        for (var primitive : geometry) {
+        for (var primitive : geometry.primitives()) {
             Primitive retained = null;
             for (int i = 0; i < uvs.length; i++) {
                 UV uv = uvs[i];
                 if (primitives[i] != null || !primitive.containsUV(uv.u(), uv.v())) continue;
                 if (retained == null) retained = primitive.asImmutable();
                 primitives[i] = retained;
-                if (cache) RenderTypeCache.cachePrimitive(renderType, uv, primitiveIndex);
+                if (cache) RenderTypeCache.cachePrimitive(geometry, uv, primitiveIndex);
             }
             if (allPrimitivesFound()) return;
             primitiveIndex++;

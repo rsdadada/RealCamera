@@ -73,7 +73,7 @@ public final class DisableHelper {
     public static boolean matchesItemPattern(Item item, String pattern) {
         if (pattern.startsWith("#")) {
             String tagId = pattern.substring(1);
-            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), ResourceLocation.parse(tagId));
+            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), new ResourceLocation(tagId));
             return BuiltInRegistries.ITEM.getTag(itemTag)
                 .map(tag -> tag.contains(BuiltInRegistries.ITEM.wrapAsHolder(item)))
                 .orElse(false);

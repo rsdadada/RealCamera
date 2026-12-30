@@ -96,7 +96,7 @@ public final class ConfigFile {
 
         @Override
         public ResourceLocation read(JsonReader in) throws IOException {
-            return ResourceLocation.parse(in.nextString());
+            return new ResourceLocation(in.nextString());
         }
     }
 }

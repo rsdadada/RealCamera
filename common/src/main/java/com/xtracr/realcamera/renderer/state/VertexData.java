@@ -56,11 +56,15 @@ public interface VertexData {
     default void render(VertexConsumer buffer, Matrix4fc positionMatrix, Matrix3fc normalMatrix) {
         Vector3f position = new Vector3f(x(), y(), z()).mulPosition(positionMatrix);
         Vector3f normal = transformedNormal(normalMatrix);
-        buffer.addVertex(position.x, position.y, position.z, argb(), u(), v(), overlay(), light(), normal.x, normal.y, normal.z);
+        buffer.vertex(position.x, position.y, position.z,
+                (float) (argb() >> 16 & 0xFF) / 255, (float) (argb() >> 8 & 0xFF) / 255, (float) (argb() & 0xFF) / 255, (float) (argb() >>> 24) / 255,
+                u(), v(), overlay(), light(), normal.x, normal.y, normal.z);
     }
 
     default void render(VertexConsumer buffer) {
-        buffer.addVertex(x(), y(), z(), argb(), u(), v(), overlay(), light(), normalX(), normalY(), normalZ());
+        buffer.vertex(x(), y(), z(),
+                (float) (argb() >> 16 & 0xFF) / 255, (float) (argb() >> 8 & 0xFF) / 255, (float) (argb() & 0xFF) / 255, (float) (argb() >>> 24) / 255,
+                u(), v(), overlay(), light(), normalX(), normalY(), normalZ());
     }
 
     private Vector3f transformedNormal(Matrix3fc normalMatrix) {

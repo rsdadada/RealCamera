@@ -69,7 +69,7 @@ public final class RealCameraAPI {
     @ApiStatus.Experimental
     public static void register(String namespace, int priority, BindingProvider provider) {
         // Validate the namespace using Minecraft's own error messages; "head" is only a valid placeholder path.
-        ResourceLocation.fromNamespaceAndPath(namespace, "head");
+        new ResourceLocation(namespace, "head");
         Objects.requireNonNull(provider);
         register(priority, (client, partialTicks) -> {
             BindingResult result = provider.compute(new BindingContext(namespace, client, partialTicks));

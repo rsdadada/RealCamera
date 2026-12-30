@@ -14,7 +14,7 @@ import java.util.List;
 /** The 710 wire format for versions without the seven- and eight-field StreamCodec overloads. */
 public final class ConfigCodec {
     static BindTarget decode(FriendlyByteBuf buffer) {
-        ResourceLocation id = ResourceLocation.parse(buffer.readUtf());
+        ResourceLocation id = new ResourceLocation(buffer.readUtf());
         var target = new TargetConfig(buffer.readUtf(), buffer.readFloat(), buffer.readFloat(),
                 buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat());
         var render = new RenderConfig(buffer.readFloat(), readDisables(buffer));
