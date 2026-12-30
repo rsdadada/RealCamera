@@ -1,0 +1,73 @@
+package com.xtracr.realcamera.qa;
+
+import com.xtracr.realcamera.config.ConfigScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+
+import java.io.File;
+
+final class GameAdapter {
+    static boolean ready(Minecraft game) { return @READY@; }
+    static Screen screen(Minecraft game) { return game.@SCREEN@; }
+    static void screen(Minecraft game, Screen value) { game.@SET_SCREEN@(value); }
+    static Vec3 camera(Minecraft game) { return game.gameRenderer.@CAMERA@; }
+    static float pitch(Minecraft game) { return game.gameRenderer.@PITCH@; }
+    static Screen config() { return @CONFIG@; }
+
+    // NeoForge sometimes shows metadata warnings before the first title screen.
+    // Fatal errors have no proceed button and must never count as successful loads.
+    static boolean proceedAfterWarnings(Minecraft game) {
+        Screen screen = screen(game);
+        if (screen == null || !screen.getClass().getName().endsWith(".LoadingErrorScreen")) return false;
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Button button && button.active
+                    && button.getMessage().getString().equalsIgnoreCase("Proceed to main menu")) {
+                System.out.println("RC_TEST acknowledged loader warnings");
+                button.onPress(@PRESS@);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Some early NeoForge builds ask once when reopening the generated flat world.
+    static boolean backUpTestWorld(Minecraft game) {
+        Screen screen = screen(game);
+        if (screen == null || !new File(game.gameDirectory, ".realcamera-test").isFile()
+                || !screen.getTitle().getString().contains("Experimental Settings")) return false;
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Button button && button.active
+                    && button.getMessage().getString().equals("Create Backup and Load")) {
+                System.out.println("RC_TEST backing up RCFlat");
+                button.onPress(@PRESS@);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void capture(Minecraft game, String name) {
+        Screenshot.grab(game.gameDirectory, name + ".png", game.@RENDER_TARGET@, @SCALE@
+                message -> System.out.println("RC_TEST screenshot " + message.getString()));
+    }
+
+    static void enter(Minecraft game) {
+        String name = "RCFlat";
+        if (new File(game.gameDirectory, "saves/" + name + "/level.dat").isFile()) {
+            game.createWorldOpenFlows().openWorld(name, () -> game.stop());
+            return;
+        }
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, @SETTINGS@);
+        game.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(312345L, false, false),
+                provider -> provider.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                        .value().createWorldDimensions(), new TitleScreen());
+    }
+}

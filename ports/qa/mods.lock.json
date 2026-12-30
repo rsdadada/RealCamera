@@ -1,0 +1,1636 @@
+{
+  "profiles": {
+    "1.19-fabric": {
+      "not-enough-animations": "4Q3YTJ4K",
+      "3dskinlayers": "JHapWF9O",
+      "entitytexturefeatures": "WBLEReJT",
+      "sodium": "rAfhHfow",
+      "iris": "LgOJIpIS",
+      "lithium": "sIKhU9s4",
+      "immediatelyfast": "1oWTStwD",
+      "custom-player-models": "QR4CDDp7",
+      "freecam": "m9BuvLWs",
+      "first-person-model": "INcc4wk6"
+    },
+    "1.19-forge": {
+      "not-enough-animations": "74jIxq2r",
+      "3dskinlayers": "6beaDHvq",
+      "entitytexturefeatures": "jRXrqPM7",
+      "custom-player-models": "HcooC6ge",
+      "freecam": "6pqmiGG8",
+      "first-person-model": "pYDUh7QH"
+    },
+    "1.19.1-fabric": {
+      "not-enough-animations": "4Q3YTJ4K",
+      "3dskinlayers": "JHapWF9O",
+      "entitytexturefeatures": "WBLEReJT",
+      "sodium": "rAfhHfow",
+      "iris": "LgOJIpIS",
+      "lithium": "Zs3sdHjK",
+      "immediatelyfast": "gPV1o5PO",
+      "custom-player-models": "QR4CDDp7",
+      "freecam": "m9BuvLWs",
+      "first-person-model": "INcc4wk6"
+    },
+    "1.19.1-forge": {
+      "not-enough-animations": "74jIxq2r",
+      "3dskinlayers": "6beaDHvq",
+      "entitytexturefeatures": "jRXrqPM7",
+      "custom-player-models": "HcooC6ge",
+      "freecam": "6pqmiGG8",
+      "first-person-model": "pYDUh7QH"
+    },
+    "1.20.5-fabric": {
+      "not-enough-animations": "9wrknT51",
+      "3dskinlayers": "KyLUxGPU",
+      "entitytexturefeatures": "jjvbFZGl",
+      "entity-model-features": "urnmKTE2",
+      "sodium": "hLV8Q8uu",
+      "iris": "JjUWi3Lj",
+      "lithium": "p25IJhj0",
+      "immediatelyfast": "ISvVqTAo",
+      "custom-player-models": "Ulx4mMuF",
+      "freecam": "WaDVXrXV"
+    },
+    "1.20.5-neoforge": {
+      "immediatelyfast": "J1qWHyyO",
+      "custom-player-models": "98ASAVKx"
+    },
+    "1.20.6-fabric": {
+      "not-enough-animations": "RLHAAm8t",
+      "3dskinlayers": "qe2FGBXG",
+      "entitytexturefeatures": "75G4gPTM",
+      "entity-model-features": "iFg6ObpQ",
+      "sodium": "OwLQelEI",
+      "iris": "1bvcmYOc",
+      "lithium": "5a3sPIH2",
+      "immediatelyfast": "ISvVqTAo",
+      "custom-player-models": "NdebYE8P",
+      "freecam": "WaDVXrXV",
+      "first-person-model": "MJA5YFLb"
+    },
+    "1.20.6-neoforge": {
+      "not-enough-animations": "lFWhJVck",
+      "3dskinlayers": "wEN5yIZW",
+      "entitytexturefeatures": "LnngnVSz",
+      "entity-model-features": "phG4TMHZ",
+      "immediatelyfast": "J1qWHyyO",
+      "custom-player-models": "1FL8vAVi",
+      "freecam": "wvPQ9aSd",
+      "first-person-model": "gTssbHC3"
+    },
+    "1.21.10-fabric": {
+      "not-enough-animations": "fsIHfB6P",
+      "3dskinlayers": "fulVKy3e",
+      "entitytexturefeatures": "tnQjJdPi",
+      "entity-model-features": "adHtU0al",
+      "sodium": "sFfidWgd",
+      "iris": "a98UkgML",
+      "lithium": "NsswKiwi",
+      "immediatelyfast": "3y7bkspf",
+      "custom-player-models": "vEdxFMWh",
+      "freecam": "W6tFgWep",
+      "first-person-model": "X3ZdpMXd"
+    },
+    "1.21.10-neoforge": {
+      "not-enough-animations": "b1o6mhy6",
+      "3dskinlayers": "5D9YYyeE",
+      "entitytexturefeatures": "JsXSMaup",
+      "entity-model-features": "VXXTwqBO",
+      "sodium": "PdQpfqPZ",
+      "iris": "aBn2niiX",
+      "lithium": "HADn4LHe",
+      "immediatelyfast": "j6uevn1A",
+      "custom-player-models": "t3q200G0",
+      "freecam": "476H6D8J",
+      "first-person-model": "xpZfaRO9"
+    },
+    "1.21.11-fabric": {
+      "not-enough-animations": "UXdzulF8",
+      "3dskinlayers": "3hDVDLMp",
+      "entitytexturefeatures": "DnMtulv7",
+      "entity-model-features": "jf3O5VUC",
+      "sodium": "YDluZZCl",
+      "iris": "ka9PDlsN",
+      "lithium": "Ow7wA0kG",
+      "immediatelyfast": "cXgZrUSN",
+      "first-person-model": "4yaNQd7m",
+      "custom-player-models": "XDLYtg3Y",
+      "freecam": "VrlfiEBJ"
+    },
+    "1.21.11-neoforge": {
+      "not-enough-animations": "KnJB1kUM",
+      "3dskinlayers": "v1zpA4jr",
+      "entitytexturefeatures": "6h0nj1mb",
+      "entity-model-features": "DB1jJD8b",
+      "sodium": "F0YAC5tk",
+      "iris": "6zJsI0eO",
+      "lithium": "M93zf1Gr",
+      "immediatelyfast": "8ptBv8nh",
+      "first-person-model": "ZWCj0YB1",
+      "custom-player-models": "gJ55ceFH",
+      "freecam": "nLsWHkQO"
+    },
+    "1.21.2-fabric": {
+      "entitytexturefeatures": "KvMENDdS",
+      "entity-model-features": "OBcpEZZe",
+      "sodium": "SzAjFUSx",
+      "iris": "qyGMuaY6",
+      "lithium": "W0Cc7ZVd",
+      "immediatelyfast": "2zcdbf00",
+      "custom-player-models": "4pgasNzI",
+      "freecam": "sIrd9dpu"
+    },
+    "1.21.2-neoforge": {
+      "entitytexturefeatures": "8zOnDBGx",
+      "entity-model-features": "95xP1dNP",
+      "sodium": "frbpSbY2",
+      "iris": "C15qY9cE",
+      "lithium": "M43775k8",
+      "immediatelyfast": "Nm2QDRX6",
+      "custom-player-models": "j8epD3Zv",
+      "freecam": "euZdZH71"
+    },
+    "1.21.3-fabric": {
+      "not-enough-animations": "VQMZp0KL",
+      "3dskinlayers": "6KfTg7DE",
+      "entitytexturefeatures": "KvMENDdS",
+      "entity-model-features": "OBcpEZZe",
+      "sodium": "8gvU5X0Y",
+      "iris": "xQYJAYTI",
+      "lithium": "W0Cc7ZVd",
+      "immediatelyfast": "2zcdbf00",
+      "custom-player-models": "4pgasNzI",
+      "freecam": "sIrd9dpu",
+      "first-person-model": "zxusB0Be"
+    },
+    "1.21.3-neoforge": {
+      "not-enough-animations": "l0flJZm2",
+      "3dskinlayers": "gp0y73CF",
+      "entitytexturefeatures": "8zOnDBGx",
+      "entity-model-features": "95xP1dNP",
+      "sodium": "ldExj4cr",
+      "iris": "mRdVEpVp",
+      "lithium": "M43775k8",
+      "immediatelyfast": "Nm2QDRX6",
+      "custom-player-models": "oR1dOBZn",
+      "freecam": "euZdZH71",
+      "first-person-model": "zQAdOT6X"
+    },
+    "1.21.5-fabric": {
+      "not-enough-animations": "IWYYikix",
+      "3dskinlayers": "1BOptufC",
+      "entitytexturefeatures": "j2AU23ZU",
+      "entity-model-features": "kdOdaE8K",
+      "sodium": "DA250htH",
+      "iris": "U6evbjd0",
+      "lithium": "xcELvp6R",
+      "immediatelyfast": "AJh4ziDx",
+      "custom-player-models": "B0OHLajD",
+      "freecam": "pnqW0YaL",
+      "first-person-model": "yK8l30CY"
+    },
+    "1.21.5-neoforge": {
+      "not-enough-animations": "8kRbWc8E",
+      "3dskinlayers": "3l16XwJR",
+      "entitytexturefeatures": "RSi2I14z",
+      "entity-model-features": "lB9PD9it",
+      "sodium": "dfyNHRhw",
+      "iris": "KAopiPos",
+      "lithium": "WlbbqV1o",
+      "immediatelyfast": "95M404oY",
+      "custom-player-models": "IMrRprn7",
+      "freecam": "XExPj22T",
+      "first-person-model": "WjB3Ehxa"
+    },
+    "1.21.9-fabric": {
+      "not-enough-animations": "rPkK5la7",
+      "3dskinlayers": "Uv7uC5kA",
+      "entitytexturefeatures": "tnQjJdPi",
+      "entity-model-features": "adHtU0al",
+      "sodium": "sFfidWgd",
+      "iris": "a98UkgML",
+      "lithium": "L1sSIxFm",
+      "immediatelyfast": "3y7bkspf",
+      "freecam": "W6tFgWep",
+      "first-person-model": "R1uUO1xN"
+    },
+    "1.21.9-neoforge": {
+      "not-enough-animations": "AMipEl3z",
+      "3dskinlayers": "5D9YYyeE",
+      "entitytexturefeatures": "JsXSMaup",
+      "entity-model-features": "VXXTwqBO",
+      "lithium": "MntErhV2",
+      "immediatelyfast": "j6uevn1A",
+      "freecam": "476H6D8J",
+      "first-person-model": "WedulMVH"
+    },
+    "26.4.1-fabric": {
+      "not-enough-animations": "I7yBq24r",
+      "3dskinlayers": "FkP6Rsat",
+      "entitytexturefeatures": "LHoVj4ck",
+      "entity-model-features": "FkjrJvB8",
+      "sodium": "Q5eO2uNw",
+      "iris": "nBF8yX1c",
+      "lithium": "8yeb3Imo",
+      "immediatelyfast": "kzVmBemv",
+      "first-person-model": "o2xi624I",
+      "custom-player-models": "xJjSbwkN",
+      "freecam": "iAxK81AW"
+    },
+    "26.4.1-neoforge": {
+      "not-enough-animations": "72lBRNKg",
+      "3dskinlayers": "aQtS8bqE",
+      "entitytexturefeatures": "mTBGQx52",
+      "entity-model-features": "ePPXd1Hz",
+      "sodium": "dlZOrj9H",
+      "iris": "dTgx1HLS",
+      "lithium": "pdf2OfgE",
+      "immediatelyfast": "DB76inz7",
+      "first-person-model": "Us9d1l5Y",
+      "custom-player-models": "ad9O6z5s",
+      "freecam": "Pft6ClIE"
+    },
+    "1.21.1-neoforge": {
+      "iris": "t3ruzodq",
+      "sodium": "Pb3OXVqC",
+      "entitytexturefeatures": "YEMROAHv",
+      "entity-model-features": "X2O4Wo1f",
+      "freecam": "ROfcbxxe"
+    },
+    "1.21.1-neoforge-emf-3.1.1": {
+      "iris": "t3ruzodq",
+      "sodium": "Pb3OXVqC",
+      "entitytexturefeatures": "YEMROAHv",
+      "entity-model-features": "X2O4Wo1f"
+    },
+    "1.21.1-neoforge-emf-3.2.4": {
+      "iris": "t3ruzodq",
+      "sodium": "Pb3OXVqC",
+      "entitytexturefeatures": "YEMROAHv",
+      "entity-model-features": "PAYgk63v"
+    },
+    "1.21.1-neoforge-emf-3.1": {
+      "iris": "t3ruzodq",
+      "sodium": "Pb3OXVqC",
+      "entitytexturefeatures": "YEMROAHv",
+      "entity-model-features": "1boQueHm"
+    },
+    "1.21.11-fabric-emf-3.1.1": {
+      "iris": "ka9PDlsN",
+      "sodium": "YDluZZCl",
+      "entitytexturefeatures": "rAQimlSn",
+      "entity-model-features": "VliSdpxl"
+    },
+    "1.21.11-fabric-emf-3.2.4": {
+      "iris": "ka9PDlsN",
+      "sodium": "YDluZZCl",
+      "entitytexturefeatures": "rAQimlSn",
+      "entity-model-features": "CWZPvNbk"
+    },
+    "1.21.11-fabric-emf-3.1": {
+      "iris": "ka9PDlsN",
+      "sodium": "YDluZZCl",
+      "entitytexturefeatures": "rAQimlSn",
+      "entity-model-features": "m6zrsq2e"
+    },
+    "1.21.10-fabric-emf-3.1.1": {
+      "iris": "a98UkgML",
+      "sodium": "sFfidWgd",
+      "entitytexturefeatures": "yW674mc9",
+      "entity-model-features": "BZ48C2Rx"
+    },
+    "1.21.10-fabric-emf-3.2.4": {
+      "iris": "a98UkgML",
+      "sodium": "sFfidWgd",
+      "entitytexturefeatures": "yW674mc9",
+      "entity-model-features": "q5SsVEBz"
+    },
+    "1.19-api": {
+      "fabric-api": "3KmOcp6b"
+    },
+    "1.19.1-api": {
+      "fabric-api": "3fY6NddT"
+    },
+    "1.21.11-neoforge-emf-3.1.1": {
+      "sodium": "F0YAC5tk",
+      "iris": "6zJsI0eO",
+      "entity-model-features": "xEl3vGSM",
+      "entitytexturefeatures": "4czwwryO"
+    },
+    "1.21.10-neoforge-emf-3.1.1": {
+      "sodium": "PdQpfqPZ",
+      "iris": "aBn2niiX",
+      "entity-model-features": "piCwx7mb",
+      "entitytexturefeatures": "N8Hz5j7v"
+    },
+    "1.21.9-fabric-emf-3.1.1": {
+      "sodium": "sFfidWgd",
+      "iris": "a98UkgML",
+      "entity-model-features": "BZ48C2Rx",
+      "entitytexturefeatures": "yW674mc9"
+    },
+    "1.21.9-neoforge-emf-3.1.1": {
+      "entity-model-features": "piCwx7mb",
+      "entitytexturefeatures": "N8Hz5j7v"
+    },
+    "1.21.5-fabric-emf-3.1.1": {
+      "sodium": "DA250htH",
+      "iris": "U6evbjd0",
+      "entity-model-features": "nnsN0zke",
+      "entitytexturefeatures": "hZDlrBqm"
+    },
+    "1.21.5-neoforge-emf-3.1.1": {
+      "sodium": "dfyNHRhw",
+      "iris": "KAopiPos",
+      "entity-model-features": "zkqIaPee",
+      "entitytexturefeatures": "Hq07RV48"
+    },
+    "1.21.3-fabric-emf-3.1.1": {
+      "sodium": "8gvU5X0Y",
+      "iris": "xQYJAYTI",
+      "entity-model-features": "AbN2xMQP",
+      "entitytexturefeatures": "It8oPdVS"
+    },
+    "1.21.3-neoforge-emf-3.1.1": {
+      "sodium": "ldExj4cr",
+      "iris": "mRdVEpVp",
+      "entity-model-features": "t3P1UGrW",
+      "entitytexturefeatures": "ok2djGAr"
+    },
+    "1.21.2-fabric-emf-3.1.1": {
+      "sodium": "SzAjFUSx",
+      "iris": "qyGMuaY6",
+      "entity-model-features": "AbN2xMQP",
+      "entitytexturefeatures": "It8oPdVS"
+    },
+    "1.21.2-neoforge-emf-3.1.1": {
+      "sodium": "frbpSbY2",
+      "iris": "C15qY9cE",
+      "entity-model-features": "t3P1UGrW",
+      "entitytexturefeatures": "ok2djGAr"
+    },
+    "1.21.1-fabric": {
+      "iris": "zsoi0dso",
+      "sodium": "u1OEbNKx",
+      "entitytexturefeatures": "udcdeUXw",
+      "entity-model-features": "b3EE4NV0",
+      "freecam": "Cg10zLnR"
+    },
+    "1.21.1-fabric-emf-3.1.1": {
+      "iris": "zsoi0dso",
+      "sodium": "u1OEbNKx",
+      "entitytexturefeatures": "udcdeUXw",
+      "entity-model-features": "b3EE4NV0"
+    },
+    "1.21.1-fabric-emf-3.1": {
+      "iris": "zsoi0dso",
+      "sodium": "u1OEbNKx",
+      "entitytexturefeatures": "udcdeUXw",
+      "entity-model-features": "gob38d26"
+    },
+    "1.21.1-fabric-emf-3.2.4": {
+      "iris": "zsoi0dso",
+      "sodium": "u1OEbNKx",
+      "entitytexturefeatures": "udcdeUXw",
+      "entity-model-features": "NLDNY8vg"
+    },
+    "1.19-fabric-movement": {
+      "pehkui": "rCJ3oStN",
+      "playeranimator": "sqgkbmQD",
+      "better-combat": "ukboeB3U"
+    },
+    "1.19-forge-movement": {
+      "pehkui": "HrGwuVOl",
+      "playeranimator": "zYLNRVUQ",
+      "better-combat": "d51cgiPN"
+    },
+    "1.19.1-fabric-movement": {
+      "playeranimator": "sqgkbmQD",
+      "better-combat": "ukboeB3U"
+    },
+    "1.19.1-forge-movement": {
+      "playeranimator": "zYLNRVUQ",
+      "better-combat": "d51cgiPN"
+    },
+    "1.20.6-fabric-movement": {
+      "pehkui": "6fzxx6SC"
+    },
+    "1.20.6-neoforge-movement": {
+      "pehkui": "vKeyKfkC"
+    },
+    "1.21.3-fabric-movement": {
+      "playeranimator": "5xUncnpZ"
+    },
+    "1.21.3-neoforge-movement": {
+      "playeranimator": "D2xFNpNT",
+      "parcool": "DpAOx4HU"
+    },
+    "1.21.5-fabric-movement": {
+      "playeranimator": "qSd3SR9I"
+    },
+    "1.21.5-neoforge-movement": {
+      "playeranimator": "BHBWWuOu"
+    },
+    "1.21.9-fabric-movement": {
+      "better-combat": "qaOWa2t6",
+      "player-animation-library": "p8nawkdm"
+    },
+    "1.21.9-neoforge-movement": {
+      "better-combat": "CKRFcveY",
+      "player-animation-library": "Ciw2S8Ez"
+    },
+    "1.21.10-fabric-movement": {
+      "better-combat": "qaOWa2t6",
+      "player-animation-library": "p8nawkdm"
+    },
+    "1.21.10-neoforge-movement": {
+      "better-combat": "CKRFcveY",
+      "player-animation-library": "Ciw2S8Ez"
+    },
+    "1.21.11-fabric-movement": {
+      "better-combat": "MLmCv38Y",
+      "player-animation-library": "u2wJ7Ums"
+    },
+    "1.21.11-neoforge-movement": {
+      "better-combat": "lkzLyXbV",
+      "player-animation-library": "v94kxJJD"
+    },
+    "1.20.1-fabric": {
+      "3dskinlayers": "wg8JlEK4",
+      "entity-model-features": "WpwVKrAj",
+      "entitytexturefeatures": "gMgPmOYX",
+      "first-person-model": "guMTaL7P",
+      "freecam": "dKy60O1Y",
+      "immediatelyfast": "m9DLVqQ4",
+      "iris": "s5eFLITc",
+      "lithium": "iEcXOkz4",
+      "not-enough-animations": "r6VLcYEG",
+      "sodium": "OihdIimA",
+      "custom-player-models": "NtsrhQer"
+    },
+    "1.20.1-fabric-movement": {
+      "better-combat": "OtwNg4r4",
+      "pehkui": "6fzxx6SC",
+      "playeranimator": "yDqYTUaf"
+    },
+    "1.20.1-forge": {
+      "3dskinlayers": "dLPnlqQ2",
+      "embeddium": "UTbfe5d1",
+      "entity-model-features": "TwUPqq1C",
+      "entitytexturefeatures": "Kw4ZFDev",
+      "first-person-model": "JZeQnkgC",
+      "freecam": "bvoDmWip",
+      "immediatelyfast": "DUaCWd0j",
+      "not-enough-animations": "ZexkJKYT",
+      "oculus": "iQ1SwGc3",
+      "custom-player-models": "2TmXwX5W"
+    },
+    "1.20.1-forge-movement": {
+      "better-combat": "rnhiaw3t",
+      "parcool": "MaD724Ko",
+      "pehkui": "SQpqSgAE",
+      "playeranimator": "xe2EVE6q"
+    },
+    "26.1.2-fabric": {
+      "3dskinlayers": "gfW1eBmo",
+      "entity-model-features": "OGEnSfyh",
+      "entitytexturefeatures": "BZMbgmhV",
+      "first-person-model": "hMkRgAeW",
+      "freecam": "AcXtEl0M",
+      "immediatelyfast": "as4aVtoY",
+      "iris": "sZbVsl2Q",
+      "lithium": "Oqq8TOAV",
+      "not-enough-animations": "4EC3kiDe",
+      "sodium": "tZQ3jqnf",
+      "custom-player-models": "hcNBLX12"
+    },
+    "26.1.2-fabric-movement": {
+      "better-combat": "1UMcSrDb",
+      "player-animation-library": "akwsPdPB"
+    },
+    "26.1.2-neoforge": {
+      "3dskinlayers": "yeIo8OIY",
+      "entity-model-features": "VevOc28i",
+      "entitytexturefeatures": "4wHJwFW4",
+      "first-person-model": "ygRQEPKH",
+      "freecam": "y80SEe1n",
+      "immediatelyfast": "GtDsDnUe",
+      "iris": "qE5Y7GrZ",
+      "lithium": "eZ0KJiEA",
+      "not-enough-animations": "lELFAHku",
+      "sodium": "zg4YQ9EL",
+      "custom-player-models": "58bhJ7uw"
+    },
+    "26.1.2-neoforge-movement": {
+      "better-combat": "YPa9bdAg",
+      "player-animation-library": "akwsPdPB"
+    }
+  },
+  "files": {
+    "1BOptufC": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/1BOptufC/skinlayers3d-fabric-1.12.0-mc1.21.5.jar",
+      "sha512": "43ff811d8cb2ec782e94c86d5f1ddfc6294b0926dd73479689f771699148c7fa8de7b1180c90ee96f20a14b2a3a29b7faa40f13ff8b7d6c55cf5856e121a7312"
+    },
+    "1FL8vAVi": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/1FL8vAVi/CustomPlayerModels-1.20.6-0.6.28a.jar",
+      "sha512": "e1f1ed9f671dc1ed45674786b08b1aa4a3113ff6f18fd018df678f2237a2f9f2d9e87af44eeb585e6ffe1f953da09c3f97f8154b8eb1a027678b142d1201f723"
+    },
+    "1UMcSrDb": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/1UMcSrDb/bettercombat-fabric-3.2.2%2B26.1.2.jar",
+      "sha512": "985b7f1604972ac9bc91717e40d0e8b6e2d03354ed6a56b1c5a879b00f49c9b057d207b3e6513b8314716d83b09b07d441bc2415ea8e9dbfdac8d060b9e8820c"
+    },
+    "1boQueHm": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/1boQueHm/entity_model_features_1.21-neoforge-3.1.jar",
+      "sha512": "0cdd6bf60e590ead0d23c092bda65000c6e7580158f20c042a859fbb0462ab7b184e98180fdb117f0a61cc2027733816d898270601527ef64d2af7aa875da90f"
+    },
+    "1bvcmYOc": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/1bvcmYOc/iris-1.7.2%2Bmc1.20.6.jar",
+      "sha512": "e2dfd66583bbc3f72967b3c82758cfbfc47ba75fbada75b6719d52efa830e8fa8f1c0a65dc1106ea267dfe37e6ab3307bb278ec85a223c589474df43804dbe7d"
+    },
+    "1oWTStwD": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/1oWTStwD/ImmediatelyFast-1.1.0.jar",
+      "sha512": "15401a18d04f68f595cb80a4ddaf7d5cdc1cd1964aad8024507f6a33f553df004f56e65f6ea5fe1c937709556763a774e67b9b93c06262cd423c07618d1b89ea"
+    },
+    "2TmXwX5W": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/2TmXwX5W/CustomPlayerModels-1.20-0.6.28a.jar",
+      "sha512": "5ad030f7b0bceb0e8898d0deae81a94339f5fbbebed38a4bef0c38682b1e4b18fadcaa936cfa9b491364fa03c27b56fe1b0f62ce03b6539c97f58785ef362f9f"
+    },
+    "2zcdbf00": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/2zcdbf00/ImmediatelyFast-Fabric-1.7.2%2B1.21.3.jar",
+      "sha512": "1ee3feef88d090b8b8e9a39668993ed33787655bfd617e40ce92525e967908cb7ae1cb4146a72b675d52b62540acbaa091601fbd613e06ac64d48807ec33c9a9"
+    },
+    "3KmOcp6b": {
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/0.58.0%2B1.19/fabric-api-0.58.0%2B1.19.jar",
+      "sha512": "9c948488852e3bcf7a84fef26465bf0bcfbba17fb03e6b56ae11cf82d1ae6abbfb4c569bf3f1d088c6c3c5219d37c2699afc9013926f588263210a19f8d6e235"
+    },
+    "3fY6NddT": {
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/0.58.5%2B1.19.1/fabric-api-0.58.5%2B1.19.1.jar",
+      "sha512": "6916bc50c9bcd225142e4cf8a2d251f57dd89123baff4a8941c46365ba408b5a00484731ec3981935536817e63d2fcf1f916a2ac5975beffc831139cc3b62bd0"
+    },
+    "3hDVDLMp": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/3hDVDLMp/skinlayers3d-fabric-1.12.0-mc1.21.11.jar",
+      "sha512": "b5cfd9ced896e6788605fe0967e1daea67b8691852af4f99657c0de2b442a27819433301b2a92c4b6953e9c41d57b2739eb6bccf6734fabc83d339dbf78203ac"
+    },
+    "3l16XwJR": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/3l16XwJR/skinlayers3d-neoforge-1.12.0-mc1.21.5.jar",
+      "sha512": "8ea1a0c7f051a0a80adf15a6a42983b831d0313063382d829a0be84e671ae0fb39216fb1b33576b2a2dd318efff5d8660cfec6894f714beb0e0b5b788fe8a0d8"
+    },
+    "3y7bkspf": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/3y7bkspf/ImmediatelyFast-Fabric-1.13.7%2B1.21.10.jar",
+      "sha512": "077c3c604b19a2a4c296a3b5363ff9ad87ba9db084b31b90b4fc5764e8ad2b288a0d2c5b90673c426f6e45f53228f4a34b3401acfbc667f4b02d1f673585fccf"
+    },
+    "476H6D8J": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/476H6D8J/freecam-neoforge-1.3.5%2Bmc1.21.10.jar",
+      "sha512": "6c5c45eaf5b4fcb5a507ced02405ef68cae4b66f2dbafd0fe381aabedf182990a5b974c4bedd2e822c02adb6806e938645da4b7a386180281ecc63a110225cad"
+    },
+    "4EC3kiDe": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/4EC3kiDe/notenoughanimations-fabric-1.12.8-mc26.1.jar",
+      "sha512": "d4a16422edf3902de4cf53626941f04d2cc6ba2b26ed48a36f4b11db55cfdd766b5a8a3bb9f98a5c42fe2fe67d840b0e44e901d0bdcd38e4bdbbeea4be6d07a7"
+    },
+    "4Q3YTJ4K": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/4Q3YTJ4K/notenoughanimations-fabric-1.6.4-mc1.19.2.jar",
+      "sha512": "6df16b749c742d2999eabe7f434265f378ca24ceb9c0dedeb3c2c4df81555b7003a010906c4db8d9ec8628f52d6ae60d30b25072377d4e7b2faefb8c29396790"
+    },
+    "4czwwryO": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/4czwwryO/entity_texture_features_1.21.11-neoforge-7.1.jar",
+      "sha512": "743adc9ddff1e100983f8cc39c3ee8043f4893862262e6fabdb8bedeb0582934c1bfe8f7439fa17c74bd146b7ebbbc9b1fd8b8d8a6fdf7aecd7428a3c6937af0"
+    },
+    "4pgasNzI": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/4pgasNzI/CustomPlayerModels-Fabric-1.21.3-0.6.28a.jar",
+      "sha512": "7cff90c4c071cf184db6cfe84f3a8dd7f3d06d0b843712f963d6d8d4fc1f103c5fa7ade953e04a640017dd383c057780f3a4789ede93324ee862fae8fd405088"
+    },
+    "4wHJwFW4": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/4wHJwFW4/entity_texture_features-7.2.11-26.1-neoforge.jar",
+      "sha512": "dbc7ec11d6a4cd31aeea2d3a7eecfccb27501647001720f6a28aa0e8a08e216160b0427acc9699e69668716f06388b841d0b551b3804ae21965ac35d9baac61d"
+    },
+    "4yaNQd7m": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/4yaNQd7m/firstperson-fabric-2.8.0-mc1.21.11.jar",
+      "sha512": "5bd5b63e434c7abf8fc7bb642b37831498ed7f182a86e2bd0dd5f08de0f6097d1c69e43220f32feec435b8ad22f198044828d34116da7d118847bc4e27a1d4a5"
+    },
+    "58bhJ7uw": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/58bhJ7uw/CustomPlayerModels-26.1-0.6.28a.jar",
+      "sha512": "bb480579dad51e659fd19df2401c09c79573fd2af3bfc5878e0b12a9f2abe18e7f64762b978de27dc7a0972000fb9808163ad7da8220db413b600235a75eb0bb"
+    },
+    "5D9YYyeE": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/5D9YYyeE/skinlayers3d-neoforge-1.12.0-mc1.21.10.jar",
+      "sha512": "f2ce2196fb06fdf548dd686df9cdb1e3bf25f8c92594736f94c06c63aa05b9f8b6dc157da6ee29c76049f29b96be253af5398fb6f4a447b67926b2393e624fbc"
+    },
+    "5a3sPIH2": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/5a3sPIH2/lithium-fabric-mc1.20.6-0.12.5.jar",
+      "sha512": "bbb3869773db7a0f13db6d5ee68f94578b1f573816a92db45d34a4bca0967e228a5c0f683d36277bc801c6965eb3280606d9aaca7ed92e8567f9f894338e8936"
+    },
+    "5xUncnpZ": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/5xUncnpZ/player-animation-lib-fabric-2.0.2%2B1.21.3.jar",
+      "sha512": "94ace5e53b370c6ac9501eafb40593b98d66658abc49cebe907398f561a6995733ed41cb40c1c005a9471be9368cf59d1c9b6d0c68beda3e157ad8a2faefe86a"
+    },
+    "6KfTg7DE": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/6KfTg7DE/skinlayers3d-fabric-1.12.0-mc1.21.3.jar",
+      "sha512": "62c3e0f3717607dafb6a3d72d7150a9504edec895d447e2c1d9499ecfe81ea6e59faca346c02ae17b7ce0d942db9c157bba39e8fabee3bad1c6b5900561b7c4d"
+    },
+    "6beaDHvq": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/6beaDHvq/3dskinlayers-forge-1.5.2-mc1.19.1.jar",
+      "sha512": "53d0f8fa422b8a895cd99d68ae921760eedcac4d71f363376a02aabdab72117a9507d6388e290985868d62baceeb7a193e8278412fb75cf5373ea19eb648ea22"
+    },
+    "6fzxx6SC": {
+      "url": "https://cdn.modrinth.com/data/t5W7Jfwy/versions/6fzxx6SC/Pehkui-3.8.3%2B1.14.4-1.21.jar",
+      "sha512": "5eb721d7e0e6889857a81f340451c9a98f8dcddca67dd919f9e69691cadf44b5f001e3c71db69f6b98d5d8709db739ad7b91dc71bd35880a0e6241b723822f1f"
+    },
+    "6h0nj1mb": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/6h0nj1mb/entity_texture_features-7.2.11-1.21.11-neoforge.jar",
+      "sha512": "5d71740bb1a3c437920606370fcd2810001f3f8cb070d0ce261ebc60fe6c2d148a12e823ed0195da1939af336fa3929153caa9cf0abe322528000bafd6b542a1"
+    },
+    "6pqmiGG8": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/6pqmiGG8/freecam-forge-1.2.3%2B1.19.2.jar",
+      "sha512": "51bd980a854a9ba31cee504e6d6463f1e5deacb9a8e35b65978dd8a3c8d9a4b519f5ed9f988356ad3e485dca82888eff64678c177faaefae2d7cf04f10da064e"
+    },
+    "6zJsI0eO": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/6zJsI0eO/iris-neoforge-1.10.8%2Bmc1.21.11.jar",
+      "sha512": "980500d0d35f61efd9c061f7503924c4ddc9667d9ae97eb8f14b250341fd9e58b54a3a4999d8cbaa79cb5929b926e8c515731f809ad7c618f497c1a72ee95309"
+    },
+    "72lBRNKg": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/72lBRNKg/notenoughanimations-neoforge-1.12.8-mc26.4.jar",
+      "sha512": "e2afb6e041d36afb645d7724b23d2eb50800a6f38aa70525acf9d352220408ea415b74ea8a998fa0b1471ffed87032b7b1d465d139372803bda635e69cb6daca"
+    },
+    "74jIxq2r": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/74jIxq2r/notenoughanimations-forge-1.6.2-mc1.19.2.jar",
+      "sha512": "c240330bdb9e7f70c265d741daf781706086f99327eaa02f7cd69cd83d42b6e721f04b78b8f2227048738753ae811558d03366c2003eda7eef1a6ef32e637bbb"
+    },
+    "75G4gPTM": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/75G4gPTM/entity_texture_features_1.20.6-fabric-7.0.13.jar",
+      "sha512": "5d261360e7168443bacbad1596ce9daa2c1e1c7f75eb0831317f0811f5043045ceeda4ba95046bc924d370c28817cdc8b628824eb7a77944df957ae4ea67117c"
+    },
+    "8gvU5X0Y": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/8gvU5X0Y/sodium-fabric-0.6.4%2Bmc1.21.3.jar",
+      "sha512": "16e491bcd5c1a41514409003f65d9960af6d3a78bc82c4117a7e9865160c9d7f3c88452e87f9493ff1854854e660a37862135913934029849aec7282a3bf21b2"
+    },
+    "8kRbWc8E": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/8kRbWc8E/notenoughanimations-neoforge-1.12.8-mc1.21.5.jar",
+      "sha512": "3b319073502c32ed1e0e91073a17506b191ef499fa4197efc6a5bb5ef43d02501af315be5d1d6cd9d6be3cef7fc8d5181a856dbbd2bd76461f780d59685a068d"
+    },
+    "8ptBv8nh": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/8ptBv8nh/ImmediatelyFast-NeoForge-1.14.5%2B1.21.11.jar",
+      "sha512": "b01c237bbda9264ff3e3aef4f6a022bbf030056876fbf1d5bf03f5ee84e5459bb3c5e872edd059e6fba20f536e3bcfae6727d61a9e9d8a358d8239de4eed6cb9"
+    },
+    "8yeb3Imo": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar",
+      "sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a"
+    },
+    "8zOnDBGx": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/8zOnDBGx/entity_texture_features-7.2.11-1.21.3-neoforge.jar",
+      "sha512": "505c3e37494b780cbdb0cc5f92b8c4c360ce0f905785792a7e705e8b7afb130794ae058b5979fbabd3c87c84d671a412b7a4e69a5d2bcf9bcd65921e30462615"
+    },
+    "95M404oY": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/95M404oY/ImmediatelyFast-NeoForge-1.9.7%2B1.21.5.jar",
+      "sha512": "87e003140159fefd5e3e6abc7dd209e655299b6c42c5aaaf5cf6be6201edf9bf36c08e63ad6a6257d44b10260ee8ea90da50c885e41e25bd6ce915ab97f913c9"
+    },
+    "95xP1dNP": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/95xP1dNP/entity_model_features-3.3.17-1.21.3-neoforge.jar",
+      "sha512": "719b9864caca964f43f64c22cea320a4d74974191ef526cee0ac7136ee2b4aadd30cb31fbed499628fdfd2cee989fbd08857c1f0f498ff56232963e9988e8066"
+    },
+    "98ASAVKx": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/98ASAVKx/CustomPlayerModels-1.20.5-0.6.16c.jar",
+      "sha512": "0f0ba2617d1b696384c5caef1a4876e3c6863ab2aed74ed3c2e155b9cd4444e216b3b09670458229cdeaa0abee3d29b916184dd714c5f1b254570cb85db232f0"
+    },
+    "9wrknT51": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/9wrknT51/notenoughanimations-fabric-1.7.2-mc1.20.5.jar",
+      "sha512": "793d9c33cf0dc222250d23118b5cb3cdfd1d15ed288c445239784348870ead8bbacb62b135859232434b6d7fef876b2fcd1aefd8b2423e1cdb1e77a8d4e3ef74"
+    },
+    "AJh4ziDx": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/AJh4ziDx/ImmediatelyFast-Fabric-1.9.7%2B1.21.5.jar",
+      "sha512": "9d44c50c1223f3014891c569d9fa2e64fecbb598df2727672cb89d20a69c8941c3c30de31100f3dc027f277ecf125ae3f238742fc4a1697001108547fed2e54d"
+    },
+    "AMipEl3z": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/AMipEl3z/notenoughanimations-neoforge-1.10.6-mc1.21.10.jar",
+      "sha512": "2a4218de282678f856adffc518fb17321af799ba660c3df9dcc0254015fbf7c3dbcc60c4400df47b0e4db5275df345d5115a45570c8897416f0abf881f0109d9"
+    },
+    "AbN2xMQP": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/AbN2xMQP/entity_model_features_1.21.3-fabric-3.1.1.jar",
+      "sha512": "9ffdcdc2320334c2b56ffd5bdcd59074cd2ff60747d863877cbed75e0195251bf78840eda865912f3015bc857614d530cbab103c1a0a4ac9c0f3783a5a6a5396"
+    },
+    "AcXtEl0M": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/AcXtEl0M/freecam-fabric-1.6.1%2Bmc26.1.2.jar",
+      "sha512": "7e5f88a11c14616541f5e549c2c235f69c8e70e43291bbb6b20e9b99a8c215100c002b4254572752ece18cd1ccf7e928a614d8982f70c4c533c85653006f5f07"
+    },
+    "B0OHLajD": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/B0OHLajD/CustomPlayerModels-Fabric-1.21.5-0.6.28a.jar",
+      "sha512": "9a484e1e5bbfc5ecea6d07ed39672d9451ffad2661a5bd657ccf96f15d56636de7b24db141ec052327d504d44fd998532908495818034e794098330b1c6384d7"
+    },
+    "BHBWWuOu": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/BHBWWuOu/player-animation-lib-forge-2.0.2%2B1.21.5.jar",
+      "sha512": "ed49016c25db193b55fada25544729add76d8a948da7ccf61bf45ea4f1cd79a928587f1ca12c7f955f839ba896da706a0736b5dc25d42b558e62057bbb141e95"
+    },
+    "BZ48C2Rx": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/BZ48C2Rx/entity_model_features_1.21.9-fabric-3.1.1.jar",
+      "sha512": "053895d300c148c510ce2ea9ce1db6c6778628892da28b4d4e63d405932baf6c2bbd64962330b64ac0bd5d8b4c4e8e1ac7dcd3d12e00191819964efbe02ef97e"
+    },
+    "BZMbgmhV": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/BZMbgmhV/entity_texture_features-7.2.11-26.1-fabric.jar",
+      "sha512": "dc53b2ff6438402f500162a9899886f26f805f4687108da9dbb0d86046aa9cffc87135dcbaa3f325a13e5f9d48cef10e867af7ab71ce1a986fbe5d3484a90ede"
+    },
+    "C15qY9cE": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/C15qY9cE/iris-neoforge-1.8.0-beta.6%2Bmc1.21.2.jar",
+      "sha512": "13d96b8168051995c87dcc8f0618d010756af0320e799c0d6987ced88e5dce1040ae4c8951a2c3cc1d77357fd34926a3331bacf2091dd3461aab05b98e886cf5"
+    },
+    "CKRFcveY": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/CKRFcveY/bettercombat-neoforge-3.0.0%2B1.21.10.jar",
+      "sha512": "32d66816c5458b1b2f28863fc8620068eaad308f4389a59d442e36fe901e4379f720302fe23a9ff39e11efbde625c873cfbfde13319bebc2591d6d1fcce14874"
+    },
+    "CWZPvNbk": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/CWZPvNbk/entity_model_features-3.2.4-1.21.11-fabric.jar",
+      "sha512": "5d3f265f047fcb41a4c4ad6aa4d554fb51b06c436db29a0c64786a7a4137207ae5ed1afbe4caacecdb1ba4b631502757944bae63b83db5fe09d6c64983c2f80f"
+    },
+    "Cg10zLnR": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/Cg10zLnR/freecam-fabric-1.3.0%2Bmc1.21.jar",
+      "sha512": "3a53e518cf4457f238a7f5b63b4f8fbd04cffb6a4bac7b7a57792990f434c155ecfc17fedef29db8f3f4ff7f51ff76ad3f4a3b062bdf73d23f91a11361d4429c"
+    },
+    "Ciw2S8Ez": {
+      "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/Ciw2S8Ez/PlayerAnimationLibNeoforge-1.1.3%2Bmc.1.21.9.jar",
+      "sha512": "1f9eade6499a546fe9039cde7d1366d5485a5d524c75d46940f55b9f57dd95533c1578e6843dd0aa7321f640b4e44eccf5c98c2e5b17dd4b19407eca4408d734"
+    },
+    "D2xFNpNT": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/D2xFNpNT/player-animation-lib-forge-2.0.2%2B1.21.3.jar",
+      "sha512": "5132f985e8fb6579ddd4989b2d7eec055fe65a52caa843262deb3bfc59a405267f03ebc7427199f3647e184edaeb80f677494055399090eef227e91b3b681f9a"
+    },
+    "DA250htH": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/DA250htH/sodium-fabric-0.6.13%2Bmc1.21.5.jar",
+      "sha512": "4cddd0b8f5392278002e6cd4c91f20a9e4b17e7ba38c1a2dcc419ca4b0b856366e247101beedaff9f021664523ab32c51acf7fb4dd2b411367c06f9edeb2108d"
+    },
+    "DB1jJD8b": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/DB1jJD8b/entity_model_features-3.3.17-1.21.11-neoforge.jar",
+      "sha512": "6ea76cf25569971da5ae34fb60079dc9bf3386d4610e531da4377505d2c02c3d751240717505e78280bd6b07829021aa5c1cd2f145aa6b5b8b1fcf615b8bbced"
+    },
+    "DB76inz7": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/DB76inz7/ImmediatelyFast-NeoForge-1.18.1%2B26.4.1.jar",
+      "sha512": "c9a2fe821b81b24941c7a6234bfbe81a5bf8b3ee38e20e2e02cad725b6165bf88a284622c3e80d79bff90a464199c8a3b2ebd14035b8f3d2ee32f8212772aab3"
+    },
+    "DUaCWd0j": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/DUaCWd0j/ImmediatelyFast-Forge-1.5.7%2B1.20.4.jar",
+      "sha512": "4b6a0d8c67f21b9e24cb2dfb62ce61b94630f6f435f717f0d7f5d2c17166fd4c7b080943a7fc0171537922baf62cd43717917162bca36db5d3bf9eaa624a85d2"
+    },
+    "DnMtulv7": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/DnMtulv7/entity_texture_features-7.2.11-1.21.11-fabric.jar",
+      "sha512": "375f3d21869bd755484168df6f6b34104289bc4cb7a445a0ec3861323ddd3cc594a282f8f1803790cc00147e0efaab040bf52a9cfd9ee57417dcd71fb6def4e9"
+    },
+    "DpAOx4HU": {
+      "url": "https://cdn.modrinth.com/data/Fsvx2bdR/versions/DpAOx4HU/ParCool-1.21.3-3.4.3.3-NF.jar",
+      "sha512": "c04785a7ea081db11b48155fb7d71eb8fb77d8861b21616b3943b8e1ee91bb4bc371d8bc60088eae46ce8b79bf207708de02fb2cb5230e437d49ca5d3baa9537"
+    },
+    "F0YAC5tk": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/F0YAC5tk/sodium-neoforge-0.8.15%2Bmc1.21.11.jar",
+      "sha512": "1181d559f35b3004b6df92874ed9b4966e37002377686848cfe78dc839554e458898dc2a3e035f9e34581273c9dc70c26263a72a91074f172bce024efaabab53"
+    },
+    "FkP6Rsat": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/FkP6Rsat/skinlayers3d-fabric-1.12.0-mc26.4.jar",
+      "sha512": "808a7ae614e520031173907ba07765061f780d340feee845aa32f27bcec6b91f176a2ccfba26a5286f19bb602d7b58c720bd827e4bf53a57262efe7b948ce538"
+    },
+    "FkjrJvB8": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/FkjrJvB8/entity_model_features-3.3.16-26.4-fabric.jar",
+      "sha512": "72f9e4978f178087095ec70f0465f3cb7bcd113e007a53daf485de42968719c1708eee36247e6975ffe22128c3fb2362edcf9f30a4f405d31e2c30b8b7ee22a9"
+    },
+    "GtDsDnUe": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/GtDsDnUe/ImmediatelyFast-NeoForge-1.15.5%2B26.1.jar",
+      "sha512": "b546bd95f1e14b0a55e0e508e73676bad4e85c45024ae860936c70439d89a0d78f4ecda233112925b2e99efc2a2f5db3851a5ca3f560c0c87248dc06ce0e2754"
+    },
+    "HADn4LHe": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/HADn4LHe/lithium-neoforge-0.20.1%2Bmc1.21.10.jar",
+      "sha512": "4d956569801b1a78814f89e859a11f0179553879c74c7de53cb0a9b6f5c44904fba576849f15e8bcedfa2b48b63fd095918dc88904f4bdb0dd152b9ccc9ed7e8"
+    },
+    "HcooC6ge": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/HcooC6ge/CustomPlayerModels-1.19-0.6.28a.jar",
+      "sha512": "b9248812ac7e6521c31e916fcf630d47ef56f639104924723e61bd336e569266c04594d62816d8a6d3ba886e62c73b3b5500265da063de98fbf30fc77212b6fc"
+    },
+    "Hq07RV48": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/Hq07RV48/entity_texture_features_1.21.5-neoforge-7.1.jar",
+      "sha512": "d1b24d9919246de3a049dda26e9fafb867e071b4dd02afef22554ad916963778229351e9bd4751e114e7e16ad205741c679f2ab176cf1cc96f433bfaa1553d40"
+    },
+    "HrGwuVOl": {
+      "url": "https://cdn.modrinth.com/data/t5W7Jfwy/versions/HrGwuVOl/Pehkui-3.5.0%2B1.19-forge.jar",
+      "sha512": "0d3a190bb2af9441e6b9ed3005f6475b0c7bd9e36e7d25b2e404668c6904d34fee35c2bdc05afa071faf07a81c5094db28204d252b249df583ec4e8ee4fe9d2c"
+    },
+    "I7yBq24r": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/I7yBq24r/notenoughanimations-fabric-1.12.8-mc26.4.jar",
+      "sha512": "d264a7bbf0083f2f2d4dbc9c44fd36682797574eb63bae874d326ca9d515ddc8d53ce7a050b3a26f71552908d14316a14e80b2e293d25234f147c236e308d19c"
+    },
+    "IMrRprn7": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/IMrRprn7/CustomPlayerModels-1.21.5-0.6.28a.jar",
+      "sha512": "7c45ff736197bd275f2ef417245a72a856d0026eeea0a85289d2e741efe29ba84b5efd1fa83aeaa6d64e9687e9a9e4ffb50efb525cc58211f67fed5d66fddc41"
+    },
+    "INcc4wk6": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/INcc4wk6/firstperson-fabric-2.2.3-mc1.19.2.jar",
+      "sha512": "53beab566d71136dbd2892a25b77fa2e3d5e9c4488908763516e11803061a7560f448d469e4500c06c6193da7b40028494eb8eea3f26409d9580c4c56e05e5cc"
+    },
+    "ISvVqTAo": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/ISvVqTAo/ImmediatelyFast-Fabric-1.3.0%2B1.20.6.jar",
+      "sha512": "f3caddb282f28109bc37daf20edf13062766c0525afef0cb6719247aeb2bae3ad8c6c1ce1b5af874eabfce568cd376f3e3d6c09e593d8c731f5be14a30f5e4c2"
+    },
+    "IWYYikix": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/IWYYikix/notenoughanimations-fabric-1.12.8-mc1.21.5.jar",
+      "sha512": "adbe061eb3c2a8c1a8f06ed62c5b6e18dec2c206fabf0353ca40602756203e8ef94e0ff611fb2614c74943f1ac19cacf3c0b3008a1ebea52fe89deb2db9dfa28"
+    },
+    "It8oPdVS": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/It8oPdVS/entity_texture_features_1.21.3-fabric-7.1.jar",
+      "sha512": "6de1c9635019c59b6b3cfed1e1dcb28044a652e53fe38d8a86bccc3f9410b9a1a4fa613e45f5545cd7f9bfb23d1d45689200450e8acf843a534c6f2d28211a2d"
+    },
+    "J1qWHyyO": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/J1qWHyyO/ImmediatelyFast-NeoForge-1.3.0%2B1.20.6.jar",
+      "sha512": "16b223d97daef4cc3ce33658e6b8ae6ecba8356b0d65ddfdcccefa41131f91807f0f8fe2802d860e657e1fe85e4dcd6a65b96adc9edfb87fd17ba1e26c26c7ac"
+    },
+    "JHapWF9O": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/JHapWF9O/3dskinlayers-fabric-1.5.2-mc1.19.1.jar",
+      "sha512": "617c1456ab7235afabe06bc10d4ddbee6ff53f804d9da9415d39b74f214bf903665a37edaedd53d21f4182a30ab72c85c8a4c1b4a380f589e8f5b268c9229bf4"
+    },
+    "JZeQnkgC": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/JZeQnkgC/firstperson-forge-2.8.0-mc1.20.1.jar",
+      "sha512": "f4d8df22259427157cdee04301f760f9b073f5a9ae29966892fe278d34ea87aa64cdeac633766c26b81188215bcde27460758446224d37d7e60efdcba8c9a1eb"
+    },
+    "JjUWi3Lj": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/JjUWi3Lj/iris-1.7.0%2Bmc1.20.5.jar",
+      "sha512": "bfd03b5d7dc2b9735be7667bf0a8aa75510e5b687245ec054828794276f3e34cc8242a5b20a683525576645f5cdd1c159fb6f1aa5c65ce80a97afae8f4ba7230"
+    },
+    "JsXSMaup": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/JsXSMaup/entity_texture_features-7.2.11-1.21.9-neoforge.jar",
+      "sha512": "78c524e293589f32f15fbb15dde3f5f58465f1f116db2216c87c476c603720ad37a9ea0e72ccbb9d5d985670a778f3cf10d0902709de9a4a44bfb3eb0a176770"
+    },
+    "KAopiPos": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/KAopiPos/iris-neoforge-1.8.11%2Bmc1.21.5.jar",
+      "sha512": "454194f730538c4722aee4f0d052394d7677610818198b51e7ace67ff2a48083c31d0b816ddf907adb807869cee6827ad7a00feaac60129e3c5fecc92af1d2e3"
+    },
+    "KnJB1kUM": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/KnJB1kUM/notenoughanimations-neoforge-1.12.8-mc1.21.11.jar",
+      "sha512": "321657fd516306af5bc1a75a962372cfd7813b2c67ab8257d0cfaf839b8fc0225a9636d5bdb94956acc929903b32a985f6a2504eb48eddadc925c97f1a6ac00b"
+    },
+    "KvMENDdS": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/KvMENDdS/entity_texture_features-7.2.11-1.21.3-fabric.jar",
+      "sha512": "566fa6ca4317bd7127d8994d9e182c358321414b0caf77c738ccc096c57cf34ab1a17bf8c13a1067d11d3795c4a21998f1999070a20b1a97f705704d02117194"
+    },
+    "Kw4ZFDev": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/Kw4ZFDev/entity_texture_features-7.2.11-1.20.1-forge.jar",
+      "sha512": "170376cc7e0ab39aef676f2706e190cd0a862358477d9374d488d863012de192979d8a285d99e3ff6e0763f87fa82278f18bec1db47a18cd4b1d14abdfa0affd"
+    },
+    "KyLUxGPU": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/KyLUxGPU/skinlayers3d-fabric-1.6.3-mc1.20.5.jar",
+      "sha512": "a93cce8a0e54f0712cfb6492cfedac6aa15b231741544355f79362193397053d7d41a0d50117287367b50e349266da79a9827f265c0dba2544cb94120af9f837"
+    },
+    "L1sSIxFm": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/L1sSIxFm/lithium-fabric-0.19.2%2Bmc1.21.9.jar",
+      "sha512": "ecbebb18f82e589c1d24056b6cfe6a923acb8fea5dd038ed931568db7dc8dad1cfe4b42f9c0f7752ba45f39d4f0cab219deb61fcb54bcc7252c9fe34afc2549a"
+    },
+    "LHoVj4ck": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/LHoVj4ck/entity_texture_features-7.2.10-26.4-fabric.jar",
+      "sha512": "171b86ef79768d5f7dda4aeae78770ce9fb9ce8f66bb2cd29f8b683e1c3ef2a6f6eb0b12d82c4b43653978631acbcdfbf4c7c3d64a5bc838ee55b646452dd140"
+    },
+    "LgOJIpIS": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/LgOJIpIS/iris-mc1.19.2-1.6.11.jar",
+      "sha512": "f1161019af53e49ee06697e1b214567395550984f6481056c6804879242fcc36b5d0b0490258e3f4f1c46cc55d063253881070aa45656e3368e61a96a3c1cd85"
+    },
+    "LnngnVSz": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/LnngnVSz/entity_texture_features_1.20.6-neoforge-7.0.13.jar",
+      "sha512": "b837afee399eef1bdda1209fa699cfc86b6f94c24f9ea157f987b4901fadebb373c0f1921fa2156143e784d50fa5077e6feb59086303e803636c1a715289cb0b"
+    },
+    "M43775k8": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/M43775k8/lithium-neoforge-0.14.6%2Bmc1.21.3.jar",
+      "sha512": "eb7176d9e21b6a43beefa62ec1d124617f09ab2cdca001a472bd2ea2bc5833d98ace5d13a94c87213ed6ae93a9670623a99906e1b793cef9521ae6d795296d16"
+    },
+    "M93zf1Gr": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/M93zf1Gr/lithium-neoforge-0.21.4%2Bmc1.21.11.jar",
+      "sha512": "df72f98f0a678aaa1bc6967105b00ac0533f078ec3a85098385d5a4a36ee5f8e101109ca19ae2170ba6e6b55c15c4a7654976d7c457f09ec44cda3fff4a7f270"
+    },
+    "MJA5YFLb": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/MJA5YFLb/firstperson-fabric-2.8.0-mc1.20.6.jar",
+      "sha512": "f9450ddf56569cc36ef22f7d7aa2776c4b04793deb7573bbb6c0c8ec7d7c58b405d5df5eaca0008102a0b321a733d0c2fa9e4710647ef9abe8f29380194fa769"
+    },
+    "MLmCv38Y": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/MLmCv38Y/bettercombat-fabric-3.1.0%2B1.21.11.jar",
+      "sha512": "6c6bb3a2e0350925001511969ddbbd2de63b35209adf8c26507990798498f0ebc7a0f930626de5f875eb8144d5ba19c9cf6b04005f435cfbb3f457b4cc096c7f"
+    },
+    "MaD724Ko": {
+      "url": "https://cdn.modrinth.com/data/Fsvx2bdR/versions/MaD724Ko/ParCool-1.20.1-4.0.2.0.jar",
+      "sha512": "fd402857bd8b134228b47f5661045265b21df2a814d37192d4e7701668d9779e821dbab53775646e594ab09133bdea956b44b20b09ddcba64a0a09a215d2d4ab"
+    },
+    "MntErhV2": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/MntErhV2/lithium-neoforge-0.19.2%2Bmc1.21.9.jar",
+      "sha512": "c8041243e9847ffc5b7b5369891687bdab48fb10c31775c2c7db3ea400e96300ab125f962dfd1f3ed10bfa97c5ae443afa11e317193393396c370d8bd5a56da6"
+    },
+    "N8Hz5j7v": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/N8Hz5j7v/entity_texture_features_1.21.9-neoforge-7.1.jar",
+      "sha512": "61a6506bf1c2b692da6af3a8410a64858d446f35e0a728eaacfd1d4af463fc0f820a272afd531f688b38da9b26aedcdf582e2391e49af5038e6b9e24cca01b82"
+    },
+    "NLDNY8vg": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/NLDNY8vg/entity_model_features-3.2.4-1.21-fabric.jar",
+      "sha512": "466bcc2bf542cafde4d308902bce030e3c0ac1719af327f41e6c16833d2fcfedbd6fdebb2ce323fb14e5cdc75fe6f6ff2ebb6f77a53c5d3af1e4c83eff786f0b"
+    },
+    "NdebYE8P": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/NdebYE8P/CustomPlayerModels-Fabric-1.20.6-0.6.28a.jar",
+      "sha512": "f6610305782dbaab9fad8f0e0f6ce3364eed30348021624b5ccdb23ef89b1dcb5e5a28821780e28fe1750f9d4462b92e628b1bcee111b011ec239c43575602ca"
+    },
+    "Nm2QDRX6": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/Nm2QDRX6/ImmediatelyFast-NeoForge-1.7.2%2B1.21.3.jar",
+      "sha512": "c251dd12927c6ef4badb3c4ecdeff9bf0dfdd5bf6e5c232b008aac8becce7f9646b6ac41206cc5f93ad584ad6def14887d57070b8b0a45fa3fa13ad5b40cb193"
+    },
+    "NsswKiwi": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/NsswKiwi/lithium-fabric-0.20.1%2Bmc1.21.10.jar",
+      "sha512": "79b2892d123f3bb12649927dd8fccc25c955ff38a19f3aba7cd0180c4cf5506c2a76d49418b13050f90bba7bb59f3623af06e8a275e2ae8c63808084043902bb"
+    },
+    "NtsrhQer": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/NtsrhQer/CustomPlayerModels-Fabric-1.20-0.6.28a.jar",
+      "sha512": "f56e8c44c91ebabeabbf4178749a97fd05cf85bc08cb65d68183ec6c19c47ca2ece00da6b37b1a597d7b8e11481b123df1a60979218574766a437d76facedfbc"
+    },
+    "OBcpEZZe": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/OBcpEZZe/entity_model_features-3.3.17-1.21.3-fabric.jar",
+      "sha512": "5e021c081bc392e9480773099d59efa992e0eaef2d55f4889f2c5614fc32081345f2752d06a39fb51a00ac5873cc10815e55ce83b72b49a490c0a98127e9bf1f"
+    },
+    "OGEnSfyh": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/OGEnSfyh/entity_model_features-3.3.17-26.1-fabric.jar",
+      "sha512": "88c1499da2dfb335c088fc53f8a21d6d8cbbbe265095ca9d758058f14a8e038a1ddc3a4047c2a70e06e255845733247abf723b104d6f70962ae57fa0d9a5b250"
+    },
+    "OihdIimA": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/OihdIimA/sodium-fabric-0.5.13%2Bmc1.20.1.jar",
+      "sha512": "81c64f9c2d3402dfa43ee54d8f5a054f5243bfb08984e3addcab9fe885073c79c43c1c8c41e8f30b625d26a656f82a8e5f370bbbbf222ff1c08f4b324edb7ea4"
+    },
+    "Oqq8TOAV": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Oqq8TOAV/lithium-fabric-0.24.7%2Bmc26.1.2.jar",
+      "sha512": "37240bdbf93c19fdc6aa632d89223639f0ef9d923ee1793b33d624946b0482cc972834049ed07d71db3494e16c9de68e755937aac7c4ac5d7291bd38c1425899"
+    },
+    "OtwNg4r4": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/OtwNg4r4/bettercombat-fabric-1.9.0%2B1.20.1.jar",
+      "sha512": "477b53b13620c003dbf3da4c8facf9e5df81b101c72137aaee01a16e53b7be0bedc354d1d6e2039c40fe82a53cc92a324995d418cd6b8d6301ad02f6ad110717"
+    },
+    "Ow7wA0kG": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar",
+      "sha512": "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"
+    },
+    "OwLQelEI": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/OwLQelEI/sodium-fabric-0.5.11%2Bmc1.20.6.jar",
+      "sha512": "c1f1f0ebb779126acde462dfd010ac142ecd1467bbc0efdb97cdf8d2d4f1ebc3d9c9eb22053757f2a98130012bb9467ed0af0737d984717825c5bf3d1cabbe54"
+    },
+    "PAYgk63v": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/PAYgk63v/entity_model_features-3.2.4-1.21-neoforge.jar",
+      "sha512": "840866c0b5168b04713652cf31d8a8bc6ed47d9748a78e0e9f07d201e03d2a276f0edfe727a8bffebe7396595876499d8d4f420fc2ff2e71fbc45128ca6c4e11"
+    },
+    "Pb3OXVqC": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Pb3OXVqC/sodium-neoforge-0.6.13%2Bmc1.21.1.jar",
+      "sha512": "ce58f34d05d96c0a109a5cea23c741f6bdb2e6be31fc087c5989274cefca5f10ba0c08c62083cf554a51f2c7667bf46e4164383f675c844e77633aef2659996b"
+    },
+    "PdQpfqPZ": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/PdQpfqPZ/sodium-neoforge-0.7.3%2Bmc1.21.10.jar",
+      "sha512": "26e9ab3d61b06987fad5d2334625bb74e780f4e87588057ab836e9b784b813ad0c1f015ffdf83e50a3a72211a0a06005970ccc0ad9d01d92839bf93567615797"
+    },
+    "Pft6ClIE": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/Pft6ClIE/freecam-neoforge-1.6.1%2Bmc26.4.jar",
+      "sha512": "641885e19ad747d3e36d8ec3e804c57c0ef4d2a14695116b8497a3faf33e0c69b77c5c00be696bea180f8d375dfe09515e55a3a8fd016a950156ebdebe70bedc"
+    },
+    "Q5eO2uNw": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+      "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"
+    },
+    "QR4CDDp7": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/QR4CDDp7/CustomPlayerModels-Fabric-1.19-0.6.28a.jar",
+      "sha512": "6db17acc7aefa0c780fefdedde01d54439c0f055de822e59a9d25970fe713b984bbc36fcecd69f5f83cde916f399e0f992c637c5818790ac312edf16f56abc04"
+    },
+    "R1uUO1xN": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/R1uUO1xN/firstperson-fabric-2.6.0-mc1.21.10.jar",
+      "sha512": "28f3bbf4ceca015573227ca3d7ec88ce832d1eec1a1fd4468c531b53ee830783a6dd6052e29b0ae4b74c58c0301f1cad5c91c2f8c001d192c8752fbee9cc274c"
+    },
+    "RLHAAm8t": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/RLHAAm8t/notenoughanimations-fabric-1.12.8-mc1.20.6.jar",
+      "sha512": "20e3092ccafd1d2a308b31533fd3ec30676a2924efc9fc59cd1a7b17b34a418e5068e725500498f2ebd31690569c9ccca9512b6b09ffc81b3377baf98f2e53d0"
+    },
+    "ROfcbxxe": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/ROfcbxxe/freecam-neoforge-1.3.0%2Bmc1.21.jar",
+      "sha512": "06cfa2acdde8320ca19edf3f49e7a3860cc079bbad02fda493459109d745da237e19ff6a28d879d4c863ea4cd24d83b193ec82dd351540ad27991e239f1e7a72"
+    },
+    "RSi2I14z": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/RSi2I14z/entity_texture_features-7.2.11-1.21.5-neoforge.jar",
+      "sha512": "5e82a3d38af2e74bfe02409db6e40f2b8a1e7ecfa744519247a2645b075b917c94476f561e1ef6aff412bb84b660b4cd986162eae1ee8fadb8d778e8ea222532"
+    },
+    "SQpqSgAE": {
+      "url": "https://cdn.modrinth.com/data/t5W7Jfwy/versions/SQpqSgAE/Pehkui-3.8.2%2B1.20.1-forge.jar",
+      "sha512": "e4660f0b5af6bfe2902ab39a6fbfa911856e0567bffc47842b482731da373afa4424b9e7cf47c61a0c2107445520475053709a6671d9eb4b7f4b55597729af3f"
+    },
+    "SzAjFUSx": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/SzAjFUSx/sodium-fabric-0.6.0%2Bmc1.21.3.jar",
+      "sha512": "c1ec717a059a13f7ca6acba1ed7e58b91d14d33523f91c715097502c6b0ffc20452572f7f9a0008429381cc943c3a7ed5b6ad106f05891f0d508a67a9fff3fad"
+    },
+    "TwUPqq1C": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/TwUPqq1C/entity_model_features-3.3.17-1.20.1-forge.jar",
+      "sha512": "82b82d3b97ccce2d06de0e744c04a7b575ac6ae0acd5cbad10757f609f1b860e6295de69706badb10f007246fb818130d8f9a6b411a34706a096891fd86a00cb"
+    },
+    "U6evbjd0": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/U6evbjd0/iris-fabric-1.8.11%2Bmc1.21.5.jar",
+      "sha512": "f87af0c7fbfa55657b0c0424dc8f20c9c507e4330a69faa83964b9c76f493be5cb19957937de6550ed220449c3c19cb41cbcfc163a12a72b581331d1d8f2958e"
+    },
+    "UTbfe5d1": {
+      "url": "https://cdn.modrinth.com/data/sk9rgfiA/versions/UTbfe5d1/embeddium-0.3.31%2Bmc1.20.1.jar",
+      "sha512": "ffbf2da4685260a4d5c14c621708bd20722563f084f042d3dfb0a7b87f048e39299648c854a93939129da0d23a15a91ec628560d601e76074b08e275f6e132e9"
+    },
+    "UXdzulF8": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/UXdzulF8/notenoughanimations-fabric-1.12.8-mc1.21.11.jar",
+      "sha512": "1b5cb3fc754d1cff087c1afd81664ec2f7a75169c550586108e82d6228cb12d52a1d443c118de56805805386e1e4a5ad967e30e66ade41336df84e2b572d1792"
+    },
+    "Ulx4mMuF": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/Ulx4mMuF/CustomPlayerModels-Fabric-1.20.5-0.6.16e.jar",
+      "sha512": "337ba10df7663bb8a3e5a4ca535bceacbf46f67e979ddb1aeb900066ef43107e25dc2303799c42d251ba9d6b275193b85f46c544888f54b7e8f3ac3a2314fd9b"
+    },
+    "Us9d1l5Y": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/Us9d1l5Y/firstperson-neoforge-2.8.0-mc26.4.jar",
+      "sha512": "c0d91eb28c6207a2b7fb2d0478a21a510e53bbcfed3cba01385a439fc544718e982d5b6cc5a37d04e5e5477ea2e8573cf5122b412dd4235cd1391175b4fe996b"
+    },
+    "Uv7uC5kA": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/Uv7uC5kA/skinlayers3d-fabric-1.9.2-mc1.21.10.jar",
+      "sha512": "1ee97cf138f9f345ad0c4ae2e336a11203025f6c8cabfa3e573e38a94ea3c3d4880da895cceac77bf52f0846b171644a33008497b8b9e78adf517fd7d2952869"
+    },
+    "VQMZp0KL": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/VQMZp0KL/notenoughanimations-fabric-1.12.8-mc1.21.3.jar",
+      "sha512": "02dbe5e78ab7e3b2ba21356881425675c25157249bfa769a4ad356a19f6973144b039ad033eb466d173d6ad5ca7d76844c63497ff6a67a8ef6435639e03e9606"
+    },
+    "VXXTwqBO": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/VXXTwqBO/entity_model_features-3.3.17-1.21.9-neoforge.jar",
+      "sha512": "bb38455c1b133ade14f304287df5e13f3fa570632ee00476b5621eeabb5265a00ee7f462599577f11b5486d705b19d74fe7f3f1f6638e3310825778c3c7658f1"
+    },
+    "VevOc28i": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/VevOc28i/entity_model_features-3.3.17-26.1-neoforge.jar",
+      "sha512": "6223b7ab9288e2262ee9b2f888419d26fc85eae45d10e93ce639e5bed6fdb5ae5dfaa534c19f64c53ca0201c31604f2663bf9790f03a477101ba994cc2acb856"
+    },
+    "VliSdpxl": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/VliSdpxl/entity_model_features_1.21.11-fabric-3.1.1.jar",
+      "sha512": "1d5e0ca479f6d951ca58e22644e3def643154d540d1d25a39fdcb5e99f729661f6a0d03be6613c4fa18dbd609cba87f1bdc94b6035866b76b5df597594b91af0"
+    },
+    "VrlfiEBJ": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/VrlfiEBJ/freecam-fabric-1.6.1%2Bmc1.21.11.jar",
+      "sha512": "c88f3068e880e6d72895e90c3b5a307ceacc0d06e421cab4ae19cbf94573c7cdddfcc3b80380e398b69563cbafa05917db7d21b9e6a71ab53b24d0543a083508"
+    },
+    "W0Cc7ZVd": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/W0Cc7ZVd/lithium-fabric-0.14.6%2Bmc1.21.3.jar",
+      "sha512": "412f9fb94931b0fde8ef03facde319518f19425be17c1dedba568d400d90dcc3cadcb69cd53dc8d8bfc3178aad480e2b5aac21cd81475aead93d9c9e640518bb"
+    },
+    "W6tFgWep": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/W6tFgWep/freecam-fabric-1.3.5%2Bmc1.21.10.jar",
+      "sha512": "df135338ce271778844a0ae477e5e309e58a883cf02a78210bf16f77a268a559abff892cbdc70842bcd9f0a39c70928be1c8bb954aafba036c22ed91489a68c3"
+    },
+    "WBLEReJT": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/WBLEReJT/entity_texture_features_fabric_1.19.2-4.6.1.jar",
+      "sha512": "b241213af57f0bd82dba195c04d44abe8252a09099b7f61e1402ab5d550c9644af0c4d286cae047c15acb034d44ad9739bd25c8c21647f17a25cc8bf937cd396"
+    },
+    "WaDVXrXV": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/WaDVXrXV/freecam-fabric-1.6.1%2Bmc1.20.6.jar",
+      "sha512": "09feba93acb92ba81d2fa3a258317ac1953463d0bfef9125cba996619cd5b56ecec2342d3a6b49ede920bead607253165d7535e179c5b3015e0b8985e88ecee8"
+    },
+    "WedulMVH": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/WedulMVH/firstperson-neoforge-2.6.0-mc1.21.10.jar",
+      "sha512": "58c3e11317f0ecc7ac3a79fda939dd4792154baff420d0599ac9b52d97fb8a61789eaed20ceb616ba6a7bc226e435c99c7e00167af104c8391ae03f45fb0811e"
+    },
+    "WjB3Ehxa": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/WjB3Ehxa/firstperson-neoforge-2.8.0-mc1.21.5.jar",
+      "sha512": "5c6df380deed020f6380909bd11a0f155d0581b0672216715f1bd1f2afe161cb164374d2b1be21dadd219a1aceeb7ffe71974ac49f93ce15c25c4408716cea00"
+    },
+    "WlbbqV1o": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/WlbbqV1o/lithium-neoforge-0.16.3%2Bmc1.21.5.jar",
+      "sha512": "8cecaf9cf700b09746da805aaaf5a1e64a596eeaaf381cf3e6e726830b3597148ca56678d84704c8012b8274cb000dec9f17bb04b779e39ce59e148671bdf73c"
+    },
+    "WpwVKrAj": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/WpwVKrAj/entity_model_features-3.3.17-1.20.1-fabric.jar",
+      "sha512": "57525db7937e87d3e55dc489b19d4fe94598f86de7f8046f4d0cefe53cd1704855242fd072fe3c414c9b1f9b32d8e7ce776ee3774db6b84d03a65418db234ef1"
+    },
+    "X2O4Wo1f": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/X2O4Wo1f/entity_model_features_1.21-neoforge-3.1.1.jar",
+      "sha512": "8b3d706891135b9beef50061ae3d2d93843a4ec13c15b14031e33dd97bd2a6269b354d14b51f9f6834a7c59abfb9ac31a8d0945f8c94318b4c24af8f20d03e36"
+    },
+    "X3ZdpMXd": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/X3ZdpMXd/firstperson-fabric-2.8.0-mc1.21.10.jar",
+      "sha512": "98a2cd65cf61dfd1e8cad079e7d47693e5fc1db3e135cb16df8ae89ebf940aa5ea561830ad6fd2aa6519ce362c6c664359e16153e16ea1a34be7adfdb3f9a16c"
+    },
+    "XDLYtg3Y": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/XDLYtg3Y/CustomPlayerModels-Fabric-1.21.11-0.6.28a.jar",
+      "sha512": "fa20ebc1187fe5c6c18f93f1c4243864233980134dc433295d051527f2ebb4a87728e2b09cd9348879934620c754482e96d8adcbc758c492e3fbea8933571d03"
+    },
+    "XExPj22T": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/XExPj22T/freecam-neoforge-1.3.3%2Bmc1.21.5.jar",
+      "sha512": "53818c00806ee89ce2079785a1da973cf6bddb2b2db14a518019ace7e1fd98a2e085d8142d70af51d49df863e0995be9c8dfe8111b088c2ba8de2221fcd146e5"
+    },
+    "YDluZZCl": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar",
+      "sha512": "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5"
+    },
+    "YEMROAHv": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/YEMROAHv/entity_texture_features_1.21-neoforge-7.1.jar",
+      "sha512": "fc4b6a75ad57defb944d188fac78e45a33342a2c2a2b0e673c81ac370df09335d4371c8e10bea8f593da4b1f1c2fcc361c124b274ee4b3c2ae75571f00742059"
+    },
+    "YPa9bdAg": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/YPa9bdAg/bettercombat-neoforge-3.2.2%2B26.1.2.jar",
+      "sha512": "d55afc070d7cf8e56f98147d647111976cacc3bfc5fbd42e3d917d083b996ff709d4baa13ed9afe3e0546a09f85ea32adfbe9fb8d171b883e4e371bb82025c4c"
+    },
+    "ZWCj0YB1": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/ZWCj0YB1/firstperson-neoforge-2.8.0-mc1.21.11.jar",
+      "sha512": "e20e6d43aafc30c4df1eff7eeacfa85c87d0833e1076a7d133ed4c5d284b1e9ee2c7ad737a3170d7a8560e02dee1ef3fa69755bad798478e32e19025e74a71c9"
+    },
+    "ZexkJKYT": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/ZexkJKYT/notenoughanimations-forge-1.12.8-mc1.20.1.jar",
+      "sha512": "6019b5040b9dbd477d769f79a29d4a793d1c2d1e00a7efd804b252ef94294f1dbd434c0252cee5d50fecb265f1a9dfc7636da7eaab084083f7c3c0b005e67b9e"
+    },
+    "Zs3sdHjK": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/mc1.19.2-0.8.3/lithium-fabric-mc1.19.2-0.8.3.jar",
+      "sha512": "d61b1a744fefd13a5ab032d4da6f9d723f008b4afe39863f6b47ae7901a91ed7d326d27bab6b6d2ff9d17447bf2f191c6431253c7973874b6ae17ffbfd71e2a9"
+    },
+    "a98UkgML": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/a98UkgML/iris-fabric-1.9.7%2Bmc1.21.10.jar",
+      "sha512": "765837034be497b83ceef1a46dfdb305a9edf0c05762979d261b3917b6513ce25158d74252315523157bc02217354da36686479f0e09c1ae453a987fb9f8bfb3"
+    },
+    "aBn2niiX": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/aBn2niiX/iris-neoforge-1.9.7%2Bmc1.21.10.jar",
+      "sha512": "70b220a8578f0d3257b7aaacd144ff229948bf83f9b09d425b1ad462d2fc94eaf015f87b7f0e8c3a8429b777bb10125cafac4fc915d74fccffa12d938362f24b"
+    },
+    "aQtS8bqE": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/aQtS8bqE/skinlayers3d-neoforge-1.12.0-mc26.4.jar",
+      "sha512": "21264a99bfc0f881fa4862229b130ad79a5a20e3a68cbb3e7593d8ae02b24cdbb8c30a967d91c16a9ae6dc87da918b6b557cfed1defa0d2ffdba23da3e1c137f"
+    },
+    "ad9O6z5s": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/ad9O6z5s/CustomPlayerModels-26.4-0.6.28c.jar",
+      "sha512": "09e8a41e4ce8ed02751aec99c9d2a059f0542224e0267e831bcf5c960ac9f117f23ecb3b1d163466d2d923e48476e419bccffafdb7198c7c5c618de2a3557fb1"
+    },
+    "adHtU0al": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/adHtU0al/entity_model_features-3.3.17-1.21.9-fabric.jar",
+      "sha512": "c85b34719a7faa1ac6bb131474664975307a57bb11a6195e9ee7e3a97ed959b9f9e80da83201687f115269174fb33ff62cdd96ce6ee9f0b4fb2f5dc923bef660"
+    },
+    "akwsPdPB": {
+      "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/akwsPdPB/PlayerAnimationLibMerged-1.3.1%2Bmc.26.x.jar",
+      "sha512": "ef07a223087c2c2669a98544414700b3b6f13cc808520dda518ab26edc78bdc78874cbedfabd8382e3e51ea3e0dcad25183ad9b46a4fcf5d0d7a78d08a2cba62"
+    },
+    "as4aVtoY": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/as4aVtoY/ImmediatelyFast-Fabric-1.15.5%2B26.1.jar",
+      "sha512": "dc7bd64c635f126ed67b5979ab36efb30658d857206f2aef11850fbc4650d4f67fcafad6c3ffb15dbe221863c61563d5d9b2826fbf3c84165e749542bb3927e5"
+    },
+    "b1o6mhy6": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/b1o6mhy6/notenoughanimations-neoforge-1.12.8-mc1.21.10.jar",
+      "sha512": "38e0fe59ce39fd0f9989b3731e1deeb488accdb8a5c6c950bc6f870ad3680905598e525aab616c4810f9be5660eb07cae166b0abeab6843404658e37f1422a28"
+    },
+    "b3EE4NV0": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/b3EE4NV0/entity_model_features_1.21-fabric-3.1.1.jar",
+      "sha512": "9f7264bde37bac47e70e9b7c1f10b263501817e540911d8e4339855ae1c5e872620a60dc42840a1553d5ed2c3abbc61c4087f0df1fe73d77ef72a6722c25e849"
+    },
+    "bvoDmWip": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/bvoDmWip/freecam-forge-1.2.1%2B1.20.jar",
+      "sha512": "14d5194c02d6281094efdc857e608b412cdb84ffbf94a06401c8509daa74914273e18224f05d9fe9bcea23fa70d5350c6edaf8bf657e58787f08a4553169c0d2"
+    },
+    "cXgZrUSN": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/cXgZrUSN/ImmediatelyFast-Fabric-1.14.5%2B1.21.11.jar",
+      "sha512": "7fb7c978fc8323c85c65478ff97fc08bbe0b9e5db7333297dbbfd3d9a2347aca76ac575728ab1f6876964f1a7d08ac7de0d2309fab0127849c2a5e236e46c02c"
+    },
+    "d51cgiPN": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/d51cgiPN/bettercombat-forge-1.7.1%2B1.19.jar",
+      "sha512": "ee68d89032010533475c9dca02a249bb95c47bf4f157ee2d605caf36f24b9f1edeeb1acb54d6e39d062f04922828c914051c5addb9fef78155d4ad32d292e7cf"
+    },
+    "dKy60O1Y": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/dKy60O1Y/freecam-fabric-1.2.1%2B1.20.jar",
+      "sha512": "82aa4e926b564476fed5a07a52811c9c28c348f5506c4b5648c4979bf6fa69033c86ff15e474d6e26a7f6029ab70ee16aef2a131686c9c83d85357c033a73f26"
+    },
+    "dLPnlqQ2": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/dLPnlqQ2/skinlayers3d-forge-1.12.0-mc1.20.1.jar",
+      "sha512": "a44cd465714c254d59cf04682162565e0df8c23d5758c978bef312c1aa80d8c7acf359ec05b252604a9fa45665de9fbe29b56b5be5e2c14e639ce2c6434a3d3a"
+    },
+    "dTgx1HLS": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/dTgx1HLS/iris-neoforge-1.12.5%2Bmc26.4.1.jar",
+      "sha512": "b9e2de2c21506acd06cdfefdb6ec3ef61447408108781d907a3e9296e129c99c216244c3baed95880d060c29b5897fc8c8e7906aee789f7e9752832cfa6345f7"
+    },
+    "dfyNHRhw": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/dfyNHRhw/sodium-neoforge-0.6.13%2Bmc1.21.5.jar",
+      "sha512": "3b14c6680946f03c5a865b416dbdb2f440da2cefb69ddd3dc17a99e2f589675665be5e42c123c24c3e878caa3847d9ff12c5b5ebae32b4969aa5d4e9953673cb"
+    },
+    "dlZOrj9H": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/dlZOrj9H/sodium-neoforge-0.9.4%2Bmc26.4.jar",
+      "sha512": "0d77bfdbecdfbc5317f72216dce50d5cc6d774f4650a172707556191b0e37f0c10a818bf240010b002f41cea246ba32bec158d6fafd1c418eace34949d7072ba"
+    },
+    "ePPXd1Hz": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/ePPXd1Hz/entity_model_features-3.3.16-26.4-neoforge.jar",
+      "sha512": "d37ea46b873281d00e3786071a7d7a79329df1270b0173f08ddb5820b3dfca6618872dd301e638d2228fadeba05535395753fd3550596b28a2fc794bf197d9ae"
+    },
+    "eZ0KJiEA": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/eZ0KJiEA/lithium-neoforge-0.24.7%2Bmc26.1.2.jar",
+      "sha512": "26020f4d9555eaf8733526dc24ba97c7d1f55c0a4a8b16b9d12fe6b1bf168d5e171e9dba10deb73cbefc71a6adb94a772c785e1b19f90666e52f0f72da6a2ff6"
+    },
+    "euZdZH71": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/euZdZH71/freecam-neoforge-1.3.1%2Bmc1.21.3.jar",
+      "sha512": "7be537500c680ed34e21e0633b66fb79b8bdce087c814a619ee26e7c1451223885d164c84ef63e0fe60bbdc0b8579e7ee7609428dc26367a5710dfec65c64cc9"
+    },
+    "frbpSbY2": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/frbpSbY2/sodium-neoforge-0.6.0-beta.5%2Bmc1.21.3.jar",
+      "sha512": "f55caafa0e5d71041f410637b6e3e786f85a4c6a1926dc301d200885297e73575f50ce81bf0fffc08861b7017195fc94160506a44cc1237e1558ac520bb24814"
+    },
+    "fsIHfB6P": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/fsIHfB6P/notenoughanimations-fabric-1.12.8-mc1.21.10.jar",
+      "sha512": "9cbfd584bcdd1d88df3e17637f19cbf3fbd11e19ff590e3e5563ec7f6b06ed6351cf9016586b793788b44416c853ecc116dd31a9c3c233fa73f41400b9c4fbe6"
+    },
+    "fulVKy3e": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/fulVKy3e/skinlayers3d-fabric-1.12.0-mc1.21.10.jar",
+      "sha512": "3d6bae1763d165df761e66dbdb23b7bb49a46a43cda5032646205cc8ffe83179d21cc25cb8224a3640e8ed1c03ea2841798f18dc48ebd319161036899826d353"
+    },
+    "gJ55ceFH": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/gJ55ceFH/CustomPlayerModels-1.21.11-0.6.28a.jar",
+      "sha512": "c5f1c20a8f47509b5748a7d137a9ad839ee3791e34561dcd1bf5b47ba53264b2c6590f4f0cc67f66d00bbd2f61770424de1919449cb490be2926b09c93ffc563"
+    },
+    "gMgPmOYX": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/gMgPmOYX/entity_texture_features-7.2.11-1.20.1-fabric.jar",
+      "sha512": "0aaf3255fba195e5adde210cfc8daece0de6b2d75f0003bcc96a3f46408ef5e6f6e6364e52cecfc891ee84c854a11edfb25322a6614794f3f539c874ca162304"
+    },
+    "gPV1o5PO": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/gPV1o5PO/ImmediatelyFast-Fabric-1.4.0%2B1.19.2.jar",
+      "sha512": "ab5e8ad4bbf1d42886184e38c6397bfe58ec7d15ad98e52f215bde8f6f9213980df9bd892b07482f04abba9c8fdd66a47372353430812b19a1ff1011e6bbfed8"
+    },
+    "gTssbHC3": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/gTssbHC3/firstperson-neoforge-2.8.0-mc1.20.6.jar",
+      "sha512": "f86ff5f8306869b949eea95916c1f68d922e2060b79d6d4a396af6bae103f6cb49452313e142538349637e156e4344bf1d5956dab5ef2ed4558fc5664bbd6bfb"
+    },
+    "gfW1eBmo": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/gfW1eBmo/skinlayers3d-fabric-1.12.0-mc26.1.jar",
+      "sha512": "fe399b0df8d61d58862db5d2a78a2787d62666f9d5b1dbfca8497319ad4c258e358a808d2760afcbbbdd9059775c3d6642a9fdeb3b328a2c29a5d3a2cdca3141"
+    },
+    "gob38d26": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/gob38d26/entity_model_features_1.21-fabric-3.1.jar",
+      "sha512": "6244cfe3e9bd3d0d322a16174ef25542b5fa8e04c4b810e1cee70a67e97396be89afbdcef6f6ec95399dccac2dcf0ccd5d16ab465e5e8c082f294459a0cf8e1f"
+    },
+    "gp0y73CF": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/gp0y73CF/skinlayers3d-neoforge-1.12.0-mc1.21.3.jar",
+      "sha512": "545c9c33b04ae9b4d174d930365e4a0c792813b9a0fe955f2c7d6bf848f4cfea7e8b8405244837d9d3a32959b32d20ff8e548bd56682bef3107b1f7d693366f2"
+    },
+    "guMTaL7P": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/guMTaL7P/firstperson-fabric-2.8.0-mc1.20.1.jar",
+      "sha512": "cdb248e9ed777e7692f6acc3b3b86d9345083b390a0f70ea295e2ed7a0b98c527023d996ac5f6059d4cc566bc230ff4d51316be14c6c2eb816b02a1c9995de6c"
+    },
+    "hLV8Q8uu": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/hLV8Q8uu/sodium-fabric-0.5.8%2Bmc1.20.5.jar",
+      "sha512": "f0649d23fc89adefba6bc653258ccc30cee69b5e7951bcb90fb4426bf053eb38e7c5acdf078f173b5a4a759d7175e02b3e6c9d41609c2dddcdab33f810cb78d4"
+    },
+    "hMkRgAeW": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/hMkRgAeW/firstperson-fabric-2.8.0-mc26.1.jar",
+      "sha512": "db9781e5061a2b6f3a77e5b6601755722d33877d04a0fb0af3063f17cba3749ba03b24736fd1f07efbecb365c672fb6ea51007217c0d2a1d50744f2cc176fa5d"
+    },
+    "hZDlrBqm": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/hZDlrBqm/entity_texture_features_1.21.5-fabric-7.1.jar",
+      "sha512": "8277e981225d83b5f5af4dae002de6e321bd13b06fd15c2dce131dd39d9cc1d9da9a4abb2dbab90a87b4bfb8bdd19575a1c447aa1118820f3e6528bbfbd82103"
+    },
+    "hcNBLX12": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/hcNBLX12/CustomPlayerModels-Fabric-26.1-0.6.28a.jar",
+      "sha512": "c74551a529136aa4ff8410f93dc01e7cac7ce25dfe7c853d8869a369319e3b911b93dfd1793726d338436fd00049c42c5e621ac11ec2d48d4214db68e8fa8898"
+    },
+    "iAxK81AW": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/iAxK81AW/freecam-fabric-1.6.1%2Bmc26.4.jar",
+      "sha512": "8ea5074d28f991e32e7991f7fc105b7bed8538f9abc12af082cd8d88304d1f7e6871c5febb475c176032074170c77f478ba7e58721e04049e664ce44ec4252fb"
+    },
+    "iEcXOkz4": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/iEcXOkz4/lithium-fabric-mc1.20.1-0.11.4.jar",
+      "sha512": "31938b7e849609892ffa1710e41f2e163d11876f824452540658c4b53cd13c666dbdad8d200989461932bd9952814c5943e64252530c72bdd5d8641775151500"
+    },
+    "iFg6ObpQ": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/iFg6ObpQ/entity_model_features_1.20.6-fabric-3.0.17.jar",
+      "sha512": "7a02ea035b9428b3ef5a1af1cabfaf1fe3f1e0f09cba1e706661033e716dc85f67fce435494033946caffffef51245c7f47f999595b7501e9e9d4094ec4d5fb9"
+    },
+    "iQ1SwGc3": {
+      "url": "https://cdn.modrinth.com/data/GchcoXML/versions/iQ1SwGc3/oculus-mc1.20.1-1.8.0.jar",
+      "sha512": "1bb4ac77400d6684347988ed298a692c2cb15cf7923693607eb8739b171a20fef7412259e9e157111d9ce21779badab386029956f7d2283a9e611722a373e9d5"
+    },
+    "j2AU23ZU": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/j2AU23ZU/entity_texture_features-7.2.11-1.21.5-fabric.jar",
+      "sha512": "77801ad58a37370da608ebee6ab8b471d8872af5d21f0b769a940615336cef035ca9c268c46bad3226c4e31162ee21169a89c5561057474e368374fcd6dd87dc"
+    },
+    "j6uevn1A": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/j6uevn1A/ImmediatelyFast-NeoForge-1.13.7%2B1.21.10.jar",
+      "sha512": "ec4e7b84a77100815510f1cd9c156912cc487b953dcba65656bbb116ddaffdc96df5ddfdc5ad98d23975c641dcd81308aae1a07a86e0912df0650e2385b57164"
+    },
+    "j8epD3Zv": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/j8epD3Zv/CustomPlayerModels-1.21.3-0.6.19c.jar",
+      "sha512": "4e4821e314bcfda7d32947caed858ed3f84ce600064a735cf78e681fe78e72ad10fdb2e6029d0cc8119322e5065dec7ef428f87dbe564d93cfe8cb2753602034"
+    },
+    "jRXrqPM7": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/4.0.2.forge.1.19/entity_texture_features_forge_1.19.x-4.0.2.jar",
+      "sha512": "86557f54a2b158cf1c6e345c5050369db98cc3ca3ae906d5437666dfd559007a6f1dd2520ed433d114db8461a298440dffd5874e1bec8a3048e78403f1ede9a4"
+    },
+    "jf3O5VUC": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/jf3O5VUC/entity_model_features-3.3.17-1.21.11-fabric.jar",
+      "sha512": "6721bd9541589c041e5168c9ae0e495efa14424b833bfec266276f311f98d2a7cf454c533e2e371c83a6850edfd0d0ffe87ae2d6156a4b3e4006fba0b21a897d"
+    },
+    "jjvbFZGl": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/jjvbFZGl/entity_texture_features_fabric_1.20.6-6.2.jar",
+      "sha512": "fbad7438419ed129a93884b1f10ada11208c33e7a92137ad15a11157430105c95345e162c210da5e612304fca39f3786d7bedd6dcdf288a5134f12a51f97bc8a"
+    },
+    "ka9PDlsN": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar",
+      "sha512": "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055"
+    },
+    "kdOdaE8K": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/kdOdaE8K/entity_model_features-3.3.17-1.21.5-fabric.jar",
+      "sha512": "c3234033027815cd8c16c60d0b65518831c3526304ac0d27b804bac0c7198388dc6fe3f48b260a9ad73f8b2dcb5379013dd508486d207900b485c9ed06661408"
+    },
+    "kzVmBemv": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/kzVmBemv/ImmediatelyFast-Fabric-1.18.1%2B26.4.1.jar",
+      "sha512": "8de058548547338b3a6f5ca79c2c7bb342df4397d370ec54208c9a43847200ba41bef22cba91cc1fbfc0f26b66ca201c3822442da1c6535a8bb13b5f8c978b6c"
+    },
+    "l0flJZm2": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/l0flJZm2/notenoughanimations-neoforge-1.12.8-mc1.21.3.jar",
+      "sha512": "b0ddf2080aebce996d301512e28796b70f3eef748cf6917cba37ea9183182c54eb26283a278b909d6f404ea2f7e463ef5f4de047ab23478fc3f19af9925c9c2b"
+    },
+    "lB9PD9it": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/lB9PD9it/entity_model_features-3.3.17-1.21.5-neoforge.jar",
+      "sha512": "2de2705aa6723e7ab056794cccfccfabf660121dd5a3bc8d0bd7159594381d01465a809f100a76cd4016794bd183b0db027ac5b21dadc7ad98140ecbeb426ca7"
+    },
+    "lELFAHku": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/lELFAHku/notenoughanimations-neoforge-1.12.8-mc26.1.2.jar",
+      "sha512": "7f8ae9103c11fb54630464201f1997d2e535e897762d66c4e6d0216d32ed0093fd3e3c953f4d84479d223d11924b1e24023a3042a99f2493043db7b538edd769"
+    },
+    "lFWhJVck": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/lFWhJVck/notenoughanimations-neoforge-1.12.8-mc1.20.6.jar",
+      "sha512": "0430f0f38f060079336776ce9414603d09c78d512f3596eee13b26f6ada30ffe9145e58e5c83dac226b0d0eacb159a43ebc55264ea16ba499ef3a6bd3d425d5b"
+    },
+    "ldExj4cr": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/ldExj4cr/sodium-neoforge-0.6.4%2Bmc1.21.3.jar",
+      "sha512": "47e657e210721dd8244de37c46a8e53a9ae9f11cd64948d4e2869bc475f95767eadd25429b8eac35fff4b5e1f05c16aded86f8050eb6f65c99977c563748cdb7"
+    },
+    "lkzLyXbV": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/lkzLyXbV/bettercombat-neoforge-3.1.0%2B1.21.11.jar",
+      "sha512": "33c575ac17fe1dcfe53ff9bd4865252124600ecd3fbbeffd24d21923743ae3a92cbec634707a78f4b3852ab4c5282ae180bf486ddcc330bb364456227e523bec"
+    },
+    "m6zrsq2e": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/m6zrsq2e/entity_model_features_1.21.11-fabric-3.1.jar",
+      "sha512": "0e9bfa39696fbc9b39ca7121c2586416556c1d26eb5f6ec46eacef7c15d721ce5349eeb8346fcfa5eb132fb4fdb365f2474512b51afeec32571859cb28678b65"
+    },
+    "m9BuvLWs": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/m9BuvLWs/freecam-fabric-1.2.3%2B1.19.2.jar",
+      "sha512": "cd6ca09a4720d1c4c3c9a7efb86e4b7d72ed3235745fd7424c288667646c477d4ba6149e76cfe023bf2c262a9a5d148184106d5b3cbc00a27e70e215a25b2b11"
+    },
+    "m9DLVqQ4": {
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/m9DLVqQ4/ImmediatelyFast-Fabric-1.5.7%2B1.20.4.jar",
+      "sha512": "0fcc74a30a650255696172f3d45aa2be1370febb20aa629a67345bb53c2da191aead4a50f493091ff01e816c080f926749de962e612634ba03b717711705128d"
+    },
+    "mRdVEpVp": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/mRdVEpVp/iris-neoforge-1.8.1%2Bmc1.21.3.jar",
+      "sha512": "a83afdcb9953ca6559829a56fd5111fc4f40ac80feb21bd942a22a22ad34e0be15709f6c8b155ab28f7b7c14e412010de6806b8a3050b0f7720b75e8153b92a1"
+    },
+    "mTBGQx52": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/mTBGQx52/entity_texture_features-7.2.10-26.4-neoforge.jar",
+      "sha512": "8e06acae0056a6ab078249d0e7eaca3ce29268fe2369eb82daa79d2d52e5f26696394de060671f040d4d47eba0f9d8a34165604ef5949d2c02edb67ec1dd2585"
+    },
+    "nBF8yX1c": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/nBF8yX1c/iris-fabric-1.12.5%2Bmc26.4.1.jar",
+      "sha512": "3b5e22f800751527dc4aec523b63cee8f227de561f191b639a82fc82439a53e3a6bfc3be9388c811511076c61744489e3c9d273c5c954f4ee3c70c81d5c0e0a2"
+    },
+    "nLsWHkQO": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/nLsWHkQO/freecam-neoforge-1.6.1%2Bmc1.21.11.jar",
+      "sha512": "0220ac406f9c862f411716d043ee92366ab6653661dbcf0d03ef29a162a7f7dac022d00fecb5f907b550bf92370965501ccd6c9fc458db6be4f8fd6dd40f2ab5"
+    },
+    "nnsN0zke": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/nnsN0zke/entity_model_features_1.21.5-fabric-3.1.1.jar",
+      "sha512": "98c890e5d76c9a72d1785f61e9533dab6ed65fbeeaa34ff8d28aa9381c0754ed50e703c9ac5ae715fb6dba6adff4dcedfff26c8c685b12516225742b7a7c6aac"
+    },
+    "o2xi624I": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/o2xi624I/firstperson-fabric-2.8.0-mc26.4.jar",
+      "sha512": "dc3cec5515d4e462de5827fd002ffc0fa969976adfec5c2b50ee87b957e996c077d30ab9303bad96962029e52afc6e4b941eed5148b79647e5e4646dbf4b20c8"
+    },
+    "oR1dOBZn": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/oR1dOBZn/CustomPlayerModels-1.21.3-0.6.28a.jar",
+      "sha512": "13d5b8b50f1408c21ee4b6cad8de662c080b7e3111230e1eb3b1c0b1b83d21f7baa4877ef86d5a5b6bbf7f8b4c363bfece6bb58b8b864549d61723602a9ee7e5"
+    },
+    "ok2djGAr": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/ok2djGAr/entity_texture_features_1.21.3-neoforge-7.1.jar",
+      "sha512": "2a6690f82e08468bb293459ea4a11b4dfab8b15a2181ab3f3b7a8c511e2a0f3b66988fdcd50606dba7c656e122a0502946bf6cc6441d8bc9c1e8bd617c4f502c"
+    },
+    "p25IJhj0": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/p25IJhj0/lithium-fabric-mc1.20.5-0.12.5.jar",
+      "sha512": "2a5d82f1794ffa2b9dcb6449d1d4b44b11469e1bbd40cac7fa2f7a48656b657a0453d0613251540123790794c5e5fb51cc4235c0550f36833ef0cd99a0108d75"
+    },
+    "p8nawkdm": {
+      "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/p8nawkdm/PlayerAnimationLibFabric-1.1.3%2Bmc.1.21.9.jar",
+      "sha512": "49e244833810ea7732de792882af676a4354a44175e2f9c3f0ba7c315cc27c7035579e0c05d264cfea970792ae0454eb2db002651ed6db054f339284eb0c94b1"
+    },
+    "pYDUh7QH": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/pYDUh7QH/firstperson-forge-2.2.3-mc1.19.2.jar",
+      "sha512": "d66198286c0b29078c4c040545147a906eb08122629a8cfa7f086a60cfdd312b645ed98f81d79aab3edd7ba7de79e45f791f73a908850f445243040eaa084852"
+    },
+    "pdf2OfgE": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/pdf2OfgE/lithium-neoforge-0.27.1%2Bmc26.4.jar",
+      "sha512": "32e9cafd9291c3fbb19947670ffd271a86dfc3012cc1132145d25d346f5a3b1a7b63a93678d5b3ae8e40588303e4cb5447d80323ff4f0934ee917c0b10f14a68"
+    },
+    "phG4TMHZ": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/phG4TMHZ/entity_model_features_1.20.6-neoforge-3.0.17.jar",
+      "sha512": "7d67c3c7904426dbac5a55386575cd0aae4dcf89f109009ea7657fec68bc05041b10d312f0b23b47fd25e254cb24653487b2210432884538af62fffc27287043"
+    },
+    "piCwx7mb": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/piCwx7mb/entity_model_features_1.21.9-neoforge-3.1.1.jar",
+      "sha512": "44e116a9b5ff0df33718f67d8eeedea999f9fe67d721eddfec55ca3ac8a9310855f9858014ec87b20a7f28210bb6f8ad87d5053696b7dab8b05d03a7ee9b0530"
+    },
+    "pnqW0YaL": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/pnqW0YaL/freecam-fabric-1.3.3%2Bmc1.21.5.jar",
+      "sha512": "7dcf7f7cd7f08c434274a8574c01a87e66a5f56053c2de150d15665df7707adb849bace1e46af08c0f4f7f8052c2c6f112d3bde27d4e52da6120aa76f24e8576"
+    },
+    "q5SsVEBz": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/q5SsVEBz/entity_model_features-3.2.4-1.21.9-fabric.jar",
+      "sha512": "3afd390f5b1400bd10fec79a7d2e5534f758732978e550095d11c51b8007d3ede4cef30055471c8066d3cdd3dec111f512449135d120d6decfff4439236e6c4b"
+    },
+    "qE5Y7GrZ": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/qE5Y7GrZ/iris-neoforge-1.11.4%2Bmc26.1.2.jar",
+      "sha512": "751cc32fbc319e2549759aa8ed2c798fa8e3a7a32924a27f6f80f81aa2634a5d9d726828348b271d70449c6d25d1fee352cec932185aa066da109414f0a7678f"
+    },
+    "qSd3SR9I": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/qSd3SR9I/player-animation-lib-fabric-2.0.2%2B1.21.5.jar",
+      "sha512": "a3901b2cc1627e1fe94e225a2b9d54ea7fde9beaf3bd517ec9ddc2aa10ed325b4703886ca219cee209da05736bb7d4f04c3d4ac26e6fe9ccacfdd8e163b288b1"
+    },
+    "qaOWa2t6": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/qaOWa2t6/bettercombat-fabric-3.0.0%2B1.21.10.jar",
+      "sha512": "c1b34aa047d692db1e41e8ce5a4b56d9c1ed81f03e82ec3d62fae4bc8747a34332990d777852795479f0ddc22d8168da13c7d080f79ddb50ca4275059fda9755"
+    },
+    "qe2FGBXG": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/qe2FGBXG/skinlayers3d-fabric-1.12.0-mc1.20.6.jar",
+      "sha512": "8e03749d35d7add6f02fb72522a594e6d73e9ccfd71587e232400dd1a32910a2ec655bb234af83ecb3937c5bf098f23898cf1b9c36c20292b557423be2d0c795"
+    },
+    "qyGMuaY6": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/qyGMuaY6/iris-fabric-1.8.0%2Bmc1.21.3.jar",
+      "sha512": "5b9da06f18b4fe67be9be9313e50a7a32b801127c7f30b5b0ceb7203aa7fdd761cec0f1e3c91545bec9fd57195503bb44b3b7537763959b901aeb5767a71094d"
+    },
+    "r6VLcYEG": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/r6VLcYEG/notenoughanimations-fabric-1.12.8-mc1.20.1.jar",
+      "sha512": "d21dd81f29bd14876f2bc3126194db19b54e6ed7dfd093f2414050270e539b1168cffb3bba92becabc97b6588a1005e75fb70ffd57e2b6d1d4b182cca57e6651"
+    },
+    "rAQimlSn": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/rAQimlSn/entity_texture_features_1.21.11-fabric-7.1.jar",
+      "sha512": "7eeebcdc12e3c3fd282f891736452547a10c543848218697baaeff6ee079a6e8bc7b34332b5c26f303dd2f6561e17afe98f284c66fcc3b84b48bc38d6798d9b2"
+    },
+    "rAfhHfow": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rAfhHfow/sodium-fabric-mc1.19.2-0.4.4%2Bbuild.18.jar",
+      "sha512": "8fbe5ada5c45efd56596bcf0c5d93d7a7264f60263289626e9d2b0ba3b3ccc914af2d9f856596a724df675804e9766a3d890d1731957fe960c58a45f0533b34e"
+    },
+    "rCJ3oStN": {
+      "url": "https://cdn.modrinth.com/data/t5W7Jfwy/versions/3.3.3%2B1.14.4-1.19.1/Pehkui-3.3.3%2B1.14.4-1.19.1.jar",
+      "sha512": "b2363251f5b95796c5117d4736046b54f1fbc168455500501c8dfbb47a59579c21b6d7e7ab4ce4fa3b9bdecfa61e890b18dd0699fe62575110186fefcce94be6"
+    },
+    "rPkK5la7": {
+      "url": "https://cdn.modrinth.com/data/MPCX6s5C/versions/rPkK5la7/notenoughanimations-fabric-1.10.6-mc1.21.10.jar",
+      "sha512": "a08e75da58d15db6b4d1eed8927ab0d114861cb05d49df4103b93d2239e787ea1858aaf83d472585530a006d35ebd3c0a56101dfb633aa4dc254bd26b3dc49cb"
+    },
+    "rnhiaw3t": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/rnhiaw3t/bettercombat-forge-1.9.0%2B1.20.1.jar",
+      "sha512": "0778902ce693ae56afd9a928e0629470095dff0324c6856fc45ee51a8efcfa622cc22edaa07ed40814d3b13851d62b27d144e9858e5209a6cf70fd3651f081e8"
+    },
+    "s5eFLITc": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/s5eFLITc/iris-1.7.6%2Bmc1.20.1.jar",
+      "sha512": "f1337b0441c31269bd3bfcb28647d521326a83e73128c1ac8d065615f8a5a4ca1e8c96a468b356584236ece5b164ec8d8a52b1878064f4e391ecf4f32885e301"
+    },
+    "sFfidWgd": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/sFfidWgd/sodium-fabric-0.7.3%2Bmc1.21.10.jar",
+      "sha512": "1cccdc75d972f5c176a488dcc84cce7320b608a2d105412f2847245affbf5aa22b1995eda392132453fa6e1a9154ac99a87acaf8d7989b9f1a23ac1059a93daf"
+    },
+    "sIKhU9s4": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/mc1.19-0.8.1/lithium-fabric-mc1.19-0.8.1.jar",
+      "sha512": "85dfa5e73ce8dbfd98a0bc27bd8b2ddf4285d0f20e77021f3184b815e8c2df2aa3366c52ce47e756c39d1ee3f8759d2f20744b5e5b0bf2d36b87cbee6a0b5d52"
+    },
+    "sIrd9dpu": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/sIrd9dpu/freecam-fabric-1.3.1%2Bmc1.21.3.jar",
+      "sha512": "f9cff3f3bfdbe9e447d099aab1ea8627d9e52a9472befc5ef0c346c7ce791eb83b11af6f0454b3282c441f2e37d5c06a03f9ca7c17ea6a90ef77d2d8b101d773"
+    },
+    "sZbVsl2Q": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/sZbVsl2Q/iris-fabric-1.11.4%2Bmc26.1.2.jar",
+      "sha512": "d99b309d282edb1266dfbdfeda792beba1f808334489604818d6b298c328393dcd7eb5b28a56cea14c9cf8e4eb9c088cb2e80b228b3427a836d154a368b1bcb9"
+    },
+    "sqgkbmQD": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/sqgkbmQD/player-animation-lib-fabric-1.0.2.jar",
+      "sha512": "16a194dc1bab73701b3f2662996f678fd28e2bef6274fcfcb54f70543cab0bb73698577bb4ca3fc7e77cd33e0c7a3f60df3e0a46b9240cc3fe78d0787e4dc7aa"
+    },
+    "t3P1UGrW": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/t3P1UGrW/entity_model_features_1.21.3-neoforge-3.1.1.jar",
+      "sha512": "ca1b90511a32712910c7be51a1000aad6cf7b00877e9290ab9ca9b552d0883d1a3a25b9e898006184f1c4937478d5da3c94653ec8933c6cc5a3f8fed0f487c98"
+    },
+    "t3q200G0": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/t3q200G0/CustomPlayerModels-1.21.10-0.6.28a.jar",
+      "sha512": "80decb7b4ae3f4b0244a76f892c5e05ea19b10d4f27748a527444c401c95e45b71e00e925704e83fd14617249008c03ace6827e1888741627609e4a06c23c13f"
+    },
+    "t3ruzodq": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/t3ruzodq/iris-neoforge-1.8.12%2Bmc1.21.1.jar",
+      "sha512": "57b8026a3c3c433cf6123d63dc6ce7e11f6d480a72926370db1fc7f2b06059bc16a753ecd7e7af659c19e90b592103196b0e89585ce4f0744a4ca433f59bcf1a"
+    },
+    "tZQ3jqnf": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/tZQ3jqnf/sodium-fabric-0.9.2%2Bmc26.1.2.jar",
+      "sha512": "9a3cbc8111979fb2cada74d4df24867f4a8a76053b28d76796f0d1c9156cfc96c4f7d88b07072aea8d9574d46b5bc3ebf3b4d23c09c501f0089ee37681743475"
+    },
+    "tnQjJdPi": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/tnQjJdPi/entity_texture_features-7.2.11-1.21.9-fabric.jar",
+      "sha512": "4fe83b95f9fd18bc999b9edd358a113ec4fdbaa935455f463d8e8518c197565cc33fa55bba0a039a547740f41c58e5b0eaedaed2904ef6d163e52b56a42930da"
+    },
+    "u1OEbNKx": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/u1OEbNKx/sodium-fabric-0.6.13%2Bmc1.21.1.jar",
+      "sha512": "13032e064c554fc8671573dadb07bc70e6ea2f68706c65c086c4feb1d2f664346a3414cbf9d1367b42b8d063a35e40f2f967ef9af31642e1f0093b852161fe91"
+    },
+    "u2wJ7Ums": {
+      "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/u2wJ7Ums/PlayerAnimationLibFabric-1.1.13%2Bmc.1.21.11.jar",
+      "sha512": "cf2552d18205adf650ed6e83ba51839b639ae0698978b77bbaa60a0b2916f6be4713dbf013c242f1bdea1912964c4be4b80580146385cf66122f39624f397385"
+    },
+    "udcdeUXw": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/udcdeUXw/entity_texture_features_1.21-fabric-7.1.jar",
+      "sha512": "ee8ef05dab35287e4df9a5fac0f2b6379da217d79756620d9e5243e72f6e9033ada6f677fd520e70c4c655df0c8c808d785f7f14d25af0c00371047311602c40"
+    },
+    "ukboeB3U": {
+      "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/ukboeB3U/bettercombat-fabric-1.7.1%2B1.19.jar",
+      "sha512": "7cfa0c8d9ab941910b8df3440cef0daf36712941fff1f78feaca8fad6d52ac50acab93c89fb18ca727dacf34b36f85d75c7657b1591956a80aba23b08f8a2994"
+    },
+    "urnmKTE2": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/urnmKTE2/entity_model_features_fabric_1.20.6-2.2.jar",
+      "sha512": "87c20f24162e92cfa00efb99866b1a532dc1219e7180965b30b4cbcaaba8ae9634152a690cd0179d7db1f508f0b7a45ccc32e33f026d3caff849f3ca4ce04153"
+    },
+    "v1zpA4jr": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/v1zpA4jr/skinlayers3d-neoforge-1.12.0-mc1.21.11.jar",
+      "sha512": "7a481f370d8bb25d8157c5bba54c16ccc939d6def46af85d4c70d29660c4627eecbdbd39f1223dc9adb39cadffb78e8ba9bc830d804a43f219567fbf115ee7a6"
+    },
+    "v94kxJJD": {
+      "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/v94kxJJD/PlayerAnimationLibNeoforge-1.1.13%2Bmc.1.21.11.jar",
+      "sha512": "c652598ccff42b9580b10523ac6172c9f9105d319ebc822cfb3f3c64c4f4296e398d2c028578fcca5b6fd0174a79950ed570e0e1a2b333ed37cdfde4ec0b93f3"
+    },
+    "vEdxFMWh": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/vEdxFMWh/CustomPlayerModels-Fabric-1.21.10-0.6.28a.jar",
+      "sha512": "a20e0cd9912b847beca2e3e143de9c095738a325c39f6099b6bf79504ff910b25a84b9f37b9e0680745139589ca525d459360e8e837f832b632251119794f691"
+    },
+    "vKeyKfkC": {
+      "url": "https://cdn.modrinth.com/data/t5W7Jfwy/versions/vKeyKfkC/Pehkui-3.8.3%2B1.20.6-neoforge.jar",
+      "sha512": "9d7204e1aff767c491e6e9198fa7483759a1ff40cbd26e52584d14b34f70ed4793c70296ea2a21abce8ba25216cc5e23f358ed5c4fcc1eeb47b12c9b887db670"
+    },
+    "wEN5yIZW": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/wEN5yIZW/skinlayers3d-neoforge-1.12.0-mc1.20.6.jar",
+      "sha512": "8216ddaa0b3755da014b180a5a0da535f8adae0267fd4d18d1e0255b7c5e33e634f4b8a70d17a0e64e2231f22a27c46a3938403a1d771e05b2dfbc472f322b45"
+    },
+    "wg8JlEK4": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/wg8JlEK4/skinlayers3d-fabric-1.12.0-mc1.20.1.jar",
+      "sha512": "7de0ae3cadd8d5585718a39e7a36c57583890af12a61b7112b2447d2978bdeb8670bdc0c8c04ce26b18f9a3f1bdd496b76c96e8bf3918e50a074d929df21d2e1"
+    },
+    "wvPQ9aSd": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/wvPQ9aSd/freecam-neoforge-1.6.1%2Bmc1.20.6.jar",
+      "sha512": "ef5715f5bcaf3c799886b90b620df043f17d4af419f63b50fff31a9eb9101410151b22c3feaadc38fbba98dbcd3dd99e04c7b404cb28d5a84fd217ecbab84403"
+    },
+    "xEl3vGSM": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/xEl3vGSM/entity_model_features_1.21.11-neoforge-3.1.1.jar",
+      "sha512": "a6c3ffff4baa7ed77c59640cd550d3823744820181fefbccf915549998c0cf8adfff7e893031a1bbd2d09e917d3956fd01b879de86379c0226584eba034adfd3"
+    },
+    "xJjSbwkN": {
+      "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/xJjSbwkN/CustomPlayerModels-Fabric-26.4-0.6.28c.jar",
+      "sha512": "137e196f6342a637b55983da22b30a8f16dd10dd153e732614052d8515c178ee61d68aae07bc2f755b0e29c583aed3b0be02179f6bf1c6ff3de4451148538515"
+    },
+    "xQYJAYTI": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/xQYJAYTI/iris-fabric-1.8.1%2Bmc1.21.3.jar",
+      "sha512": "127829ee7359309913c84fe47782053cc39ba72f763321e2102e068a61756bdfb2ee8f6cbcbdff71f5ea1c4cbac8ffdb36e0864acbb541aae0d03f4a5c60c0c7"
+    },
+    "xcELvp6R": {
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/xcELvp6R/lithium-fabric-0.16.3%2Bmc1.21.5.jar",
+      "sha512": "42d1538caa913bb35e76208efc14bce3e89fb01e8dbd7cf2a3b8576377d83d2d2f63a207cb7b6f081e20b00e5edff8d01e94a52d89e8c9ce9e3dfecc3fac4d78"
+    },
+    "xe2EVE6q": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/xe2EVE6q/player-animation-lib-forge-1.0.2-rc1%2B1.20.jar",
+      "sha512": "cb9f6a3aaa943823a85fdd716ddb3c7623af2b3520926c3a98d170c52d31908894808fb61c52bea39bae622dbab59d50b4bad56f7ca0533a9c3350d412c33729"
+    },
+    "xpZfaRO9": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/xpZfaRO9/firstperson-neoforge-2.8.0-mc1.21.10.jar",
+      "sha512": "e2df9a6050a729263d86efb08b6610f623a0ff2a646b364811f37e22e7cabcfab763457dea3cc58487478e0f1b63aa24f17a007c9c58126fa73e8906220910f8"
+    },
+    "y80SEe1n": {
+      "url": "https://cdn.modrinth.com/data/XeEZ3fK2/versions/y80SEe1n/freecam-neoforge-1.6.1%2Bmc26.1.2.jar",
+      "sha512": "4093d1d757e4b04b198d2774a6c61e8061efde735ae81af8f3f5b3106b9c3e39f48f80de87876f59366711fd7faca5ef13395e6aaa705e99d88a4477b6759b54"
+    },
+    "yDqYTUaf": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/yDqYTUaf/player-animation-lib-fabric-1.0.2-rc1%2B1.20.jar",
+      "sha512": "4ed2659c9e9c1a1fa8936523f7d6de1b8012d8e06e6c58ef65ea5c7acef2b3a113afe584b3a31d70eee00423dbe533c06022cc5f169ab5a2ddf8167acf259ec8"
+    },
+    "yK8l30CY": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/yK8l30CY/firstperson-fabric-2.8.0-mc1.21.5.jar",
+      "sha512": "27245461f5598dd69be16a2599df1c26bcb9d1880cc6f730fd90b7984485bea9d5755ba1ab8a7bfbd76bec477004eb70dd08d3d85a187a15f77d170a60e50a55"
+    },
+    "yW674mc9": {
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/yW674mc9/entity_texture_features_1.21.9-fabric-7.1.jar",
+      "sha512": "98c918a73f0db0cf6bbd07fbeae8c9a82e51c38b7db35784a1f191df3442940fd51d2d5b7712b46d68335aa08765635ca19f2c33dcb336d6424ea7a0bb11fbd5"
+    },
+    "yeIo8OIY": {
+      "url": "https://cdn.modrinth.com/data/zV5r3pPn/versions/yeIo8OIY/skinlayers3d-neoforge-1.12.0-mc26.1.2.jar",
+      "sha512": "82de26b81b9e013599efe8e0b7139d7e4600fb6d3839b60498f485a1827dcdf0cbfab44c3df85d0d358abd1e39ea3dc0d8f7b66181eb57a093cbed4dc6cfa3fc"
+    },
+    "ygRQEPKH": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/ygRQEPKH/firstperson-neoforge-2.8.0-mc26.1.2.jar",
+      "sha512": "1578d0af419262dd38d5eedc5d68fa1150582b7261405c3d00bdf9277be96dfc05fe530484fdf2b559b8f7c39f7902ef8712e5b88d9bd664ff2f878911e42688"
+    },
+    "zQAdOT6X": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/zQAdOT6X/firstperson-neoforge-2.8.0-mc1.21.3.jar",
+      "sha512": "484ff8d6856e35bd8442cdfd0a30cba718eef31488ed9b3fe5ca96295846fd9950a0aa2c4ffbbe16f43dcee50fe88d44b58e6d03fbb0c27340236368a6265614"
+    },
+    "zYLNRVUQ": {
+      "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/zYLNRVUQ/player-animation-lib-forge-1.0.2.jar",
+      "sha512": "e43c31b3eb57b123ebbb3bb4929141507571211c769b1251c033c1dd1d272a08c11320e8f59e302c3559a87ce3a800b57cb047c1f7500c10382d9393d7baeffc"
+    },
+    "zg4YQ9EL": {
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/zg4YQ9EL/sodium-neoforge-0.9.2%2Bmc26.1.2.jar",
+      "sha512": "899c2d888831c4044877955ab06b5333c6e17bd89b543d4f5bd0e188caca8791727bd18e5e9c5fe52cc14aa6e4173b8ba4905416914126c48d70135318ef1012"
+    },
+    "zkqIaPee": {
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/zkqIaPee/entity_model_features_1.21.5-neoforge-3.1.1.jar",
+      "sha512": "af6beefcd5052d47fdc3a24c5eefce6f7ac26d960c622007d77278314f96e027c5c83b6b841b858f9f41bc3deb19af2c672ffc8fabc782c9e7ea193b97963eaf"
+    },
+    "zsoi0dso": {
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/zsoi0dso/iris-fabric-1.8.8%2Bmc1.21.1.jar",
+      "sha512": "2e6ba2ffa1e1a6799288245a7e0ac68ee8df1d41b98362189df58f535cae34fa9277801e4136633467341b7dae5be0e5c698011b480b3d91b66d3dd4f7567aa6"
+    },
+    "zxusB0Be": {
+      "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/zxusB0Be/firstperson-fabric-2.8.0-mc1.21.3.jar",
+      "sha512": "5b8cdf66458c26e94dc6e630fbf4e35eb7025cfba80d022039f78e5ab6cb92248e5461ff3b7449907027b2ce8f8d3e1b3c2b1ee42cf30ed1b9198bcb8db1a4a8"
+    }
+  }
+}

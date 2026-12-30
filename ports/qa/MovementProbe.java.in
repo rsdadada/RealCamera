@@ -1,0 +1,96 @@
+package com.xtracr.rcprobe;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.xtracr.realcamera.RealCameraCore;
+import com.xtracr.realcamera.config.ConfigFile;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+/** Exercise movement, item use and a temporary disable rule in the disposable flat world. */
+final class MovementProbe {
+    private static final boolean SCALE = @SCALE@;
+    private static int start = -1, frames, lastTick = -1;
+    private static boolean attacked, crouched, suspended, resumed, jumped, scaled, restored, finished;
+    private static double origin, normalHeight;
+
+    private static void command(Minecraft game, String command) {
+        game.player.@SEND@(command);
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException(message);
+    }
+
+    static void step(Minecraft game) {
+        var player = game.player;
+        if (finished || player == null || game.level == null || player.tickCount < 60 || GameAdapter.screen(game) != null)
+            return;
+        var config = ConfigFile.config();
+        if (start < 0) {
+            config.enabled = true;
+            config.binding.disableWhenSneaking = false;
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            if (SCALE) command(game, "scale set 1 @s");
+            command(game, "tp @s 0 -60 0 0 0");
+            command(game, "item replace entity @s weapon.mainhand with minecraft:iron_sword");
+            start = player.tickCount;
+            return;
+        }
+        int tick = player.tickCount - start;
+        if (tick < 15) return;
+        Vec3 camera = GameAdapter.camera(game);
+        double height = camera.y - player.getY();
+        require(Double.isFinite(height) && camera.distanceToSqr(player.position()) < 25, "Invalid moving camera");
+        require(player.getMainHandItem().getItem() == Items.IRON_SWORD, "Missing test item");
+        if (frames++ == 0) {
+            origin = player.getY();
+            normalHeight = height;
+            require(normalHeight > 0.8, "Invalid standing height " + height);
+        }
+        game.options.keyUp.setDown(tick < 50);
+        game.options.keyShift.setDown(tick >= 50 && tick < 90);
+        game.options.keyJump.setDown(tick >= 105 && tick < 109);
+        config.binding.disableWhenSneaking = tick >= 68 && tick < 90;
+        if (!attacked && tick >= 35) {
+            // Swing into the air, leaving the floor intact across repetitions.
+            player.setXRot(-15);
+            KeyMapping.click(InputConstants.getKey("key.mouse.left"));
+            attacked = true;
+        }
+        if (lastTick < 48 && tick >= 48) player.setXRot(80);
+        if (lastTick < 120 && tick >= 120) player.setXRot(0);
+        boolean active = RealCameraCore.isActive() && RealCameraCore.isRendering();
+        if (tick >= 55 && tick < 65 && player.isCrouching() && active) crouched = true;
+        if (tick >= 73 && tick < 85 && player.isCrouching() && !RealCameraCore.isActive()) suspended = true;
+        if (tick >= 95 && tick < 105 && !player.isCrouching() && active && ClientProbe.bound()) resumed = true;
+        if (tick >= 110 && tick < 125 && player.getY() > origin + 0.3 && active) jumped = true;
+        if (lastTick < 59 && tick >= 59) GameAdapter.capture(game, "sneaking");
+        if (lastTick < 111 && tick >= 111) GameAdapter.capture(game, "jump");
+        lastTick = tick;
+        if (SCALE && tick >= 130 && !scaled) {
+            command(game, "scale set 0.5 @s");
+            scaled = true;
+        }
+        if (SCALE && tick >= 162 && !restored) {
+            require(player.getBbHeight() < 1 && active && ClientProbe.bound(), "Scale did not apply");
+            require(height > normalHeight * 0.25 && height < normalHeight * 0.75, "Camera did not follow scale " + height);
+            System.out.println("RC_TEST half-scale camera height=" + height + " standing=" + normalHeight);
+            GameAdapter.capture(game, "half-scale");
+            command(game, "scale set 1 @s");
+            restored = true;
+        }
+        if (tick < (SCALE ? 193 : 135)) return;
+        require(crouched && suspended && resumed && jumped && player.getZ() > 2,
+                "movement failed crouch=" + crouched + " suspend=" + suspended + " resume=" + resumed
+                        + " jump=" + jumped + " z=" + player.getZ());
+        require(active && ClientProbe.bound() && Math.abs(height - normalHeight) < 0.25, "Binding did not recover");
+        System.out.println("RC_TEST movement frames=" + frames + " distance=" + (player.getZ() - 0.5));
+        config.enabled = false;
+        finished = true;
+        System.out.println("RC_TEST PASS");
+        game.stop();
+    }
+}
