@@ -7,6 +7,8 @@ Supported versions: 1.18.2 - 1.20.4 Forge, 1.18.2 - 26.2 Fabric, 1.21 - 26.2 Neo
 Download the mod from [Releases](https://github.com/xTracr/RealCamera/releases), [Modrinth](https://modrinth.com/mod/real-camera) or [CurseForge](https://curseforge.com/minecraft/mc-mods/real-camera)  
 Snapshots are [here](https://github.com/xTracr/RealCamera/actions/workflows/build.yml)
 
+See [additional client builds](ports/README.md) for exact versions, loader requirements and test results, including 1.21.11 and 26.4.1.
+
 ## Features
 
 * Bind the camera to a specific part of the body.

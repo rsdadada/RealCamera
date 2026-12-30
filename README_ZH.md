@@ -7,6 +7,8 @@
 从[Releases](https://github.com/xTracr/RealCamera/releases)、[Modrinth](https://modrinth.com/mod/real-camera)或[CurseForge](https://curseforge.com/minecraft/mc-mods/real-camera)下载  
 快照版在[这里](https://github.com/xTracr/RealCamera/actions/workflows/build.yml)
 
+1.21.11、26.4.1 等版本的构建方式、加载器要求和实测记录见[其他客户端版本](ports/README_ZH.md)。
+
 ## 特性
 
 * 将摄像头绑定到身体的特定部位
