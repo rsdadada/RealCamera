@@ -113,7 +113,12 @@ public final class EMFCompat {
                 }
                 // Keep the original map and its entries. A clear and reinsert would
                 // allocate hundreds of HashMap nodes on every frame with some packs.
-                live.putAll(saved);
+                // The regular entry iterator allocates an object for every variable.
+                if (saved instanceof Object2ObjectOpenHashMap<String, Float> boxed) {
+                    boxed.object2ObjectEntrySet().fastForEach(entry -> live.put(entry.getKey(), entry.getValue()));
+                } else {
+                    live.putAll(saved);
+                }
                 if (live.size() != saved.size()) live.keySet().retainAll(saved.keySet());
             } finally {
                 if (preview) {

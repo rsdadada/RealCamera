@@ -157,7 +157,7 @@ public final class MultiVertexCatcher implements AutoCloseable {
                 endBatch(renderType, bufferBuilder);
             }
             ByteBufferBuilderPool bufferPool = bufferPools.computeIfAbsent(renderType, type -> new ByteBufferBuilderPool(type.bufferSize()));
-            bufferBuilder = new BufferBuilder(bufferPool.getBuffer(), renderType.mode(), renderType.format());
+            bufferBuilder = CaptureBuffer.create(bufferPool.getBuffer(), renderType);
             startedBuilders.put(renderType, bufferBuilder);
             return bufferBuilder;
         }
