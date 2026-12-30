@@ -1,0 +1,31 @@
+
+// Only appended in the isolated test build. Exclude all mod classes from the driver.
+val inputJar = tasks.@JAR@
+val testDriver = tasks.register<Jar>("testDriver") {
+    dependsOn(inputJar)
+    archiveFileName.set("realcamera-test-driver.jar")
+    from(zipTree(inputJar.flatMap { it.archiveFile })) {
+        include("com/xtracr/rcprobe/**/*.class")
+    }
+    from(file("driver"))
+}
+
+abstract class LocalClient : net.fabricmc.loom.task.prod.ClientProductionRunTask() {
+    fun localAssets(root: File, index: String) {
+        assetsDir.set(root)
+        assetsIndex.set(index)
+    }
+}
+
+tasks.register<LocalClient>("testRelease") {
+    val game = file("run/qa")
+    require(game.resolve(".realcamera-test").isFile)
+    runDir.set(game)
+    mods.setFrom(files(testDriver))
+    if (System.getenv("RC_ASSETS") != null) localAssets(file(System.getenv("RC_ASSETS")), System.getenv("RC_INDEX"))
+    javaLauncher.set(project.extensions.getByType<JavaToolchainService>().launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(javaVersion))
+    })
+    jvmArgs.addAll("-Xmx2400m", "-XX:ActiveProcessorCount=6", "-Dfile.encoding=UTF-8")
+    programArgs.addAll("--width", "960", "--height", "540", "--username", "RCProbe", "--accessToken", "0", "--version", minecraftVersion.get())
+}

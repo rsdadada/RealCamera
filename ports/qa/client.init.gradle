@@ -1,0 +1,46 @@
+// This init script is only for the disposable Gradle project produced by client.py.
+gradle.beforeProject { project ->
+    if (!(project.name in ['fabric', 'neoforge', 'forge'])) return
+    project.afterEvaluate {
+        def dir = project.file('run/qa')
+        def marker = new File(dir, '.realcamera-test')
+        if (!marker.isFile()) throw new GradleException("Not a test instance: $dir")
+        def args = ['--width', '960', '--height', '540', '--username', 'RCProbe']
+        def assets = System.getenv('RC_ASSETS')
+        def index = System.getenv('RC_INDEX')
+        if (project.name == 'fabric') {
+            def client = project.extensions.getByName('loom').runConfigs.getByName('client')
+            client.runDir 'run/qa'
+            client.programArgs(*args)
+        } else {
+            def name = project.name == 'forge' ? 'legacyForge' : 'neoForge'
+            def client = project.extensions.getByName(name).runs.getByName(project.name + 'Client')
+            client.gameDirectory.set(dir)
+            client.programArguments.addAll(args)
+        }
+        project.tasks.configureEach { task ->
+            if (assets && task.name == 'downloadAssets') {
+                if (project.name == 'fabric') task.enabled = false
+                else {
+                    task.actions.clear()
+                    task.doLast {
+                        def props = task.assetPropertiesFile.get().asFile
+                        props.parentFile.mkdirs()
+                        props.text = "assets_root=${assets}\nasset_index=${index}\n"
+                        if (task.assetJsonFile.present) task.assetJsonFile.get().asFile.text = groovy.json.JsonOutput.toJson([assets_root: assets, asset_index: index])
+                    }
+                }
+            }
+            if (task.name in ['runClient', 'runNeoforgeClient', 'runForgeClient']) {
+                task.maxHeapSize = '2400m'
+                task.jvmArgs('-XX:ActiveProcessorCount=6', '-Dfile.encoding=UTF-8')
+                if (assets && project.name == 'fabric') task.doFirst {
+                    def cfg = project.rootProject.file('.gradle/loom-cache/projects/fabric/launch.cfg')
+                    if (!cfg.isFile()) throw new GradleException("Missing Loom launch config in $project")
+                    cfg.text = cfg.text.replaceAll(/(--assetsDir\s+)[^\r\n]+/) { match, flag -> flag + assets }
+                        .replaceAll(/(--assetIndex\s+)[^\r\n]+/) { match, flag -> flag + index }
+                }
+            }
+        }
+    }
+}

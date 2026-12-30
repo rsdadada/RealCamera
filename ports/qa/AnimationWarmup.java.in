@@ -1,0 +1,46 @@
+package com.xtracr.rcprobe;
+
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+
+import java.util.Map;
+
+/** Wake height-dependent animation expressions before taking any timed samples. */
+final class AnimationWarmup {
+    private static int start = -1;
+    private static boolean reset;
+
+    static boolean ready(Minecraft game) throws ReflectiveOperationException {
+        var player = game.player;
+        if (start < 0) {
+            start = player.tickCount;
+            game.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            player.connection.sendCommand("tp @s 0 -60 0 0 0");
+            player.connection.sendCommand("time set noon");
+            player.connection.sendCommand("weather clear");
+            game.options.keyShift.setDown(true);
+            game.options.keyUp.setDown(true);
+            return false;
+        }
+        int tick = player.tickCount - start;
+        if (tick < 32) return false;
+        if (!reset) {
+            reset = true;
+            game.options.keyShift.setDown(false);
+            game.options.keyUp.setDown(false);
+            player.connection.sendCommand("tp @s 0 -60 0 0 82");
+        }
+        if (tick < 55) return false;
+        var variables = (Map<?, ?>) player.getClass().getMethod("emf$getVariableMap").invoke(player);
+        if (variables.size() < 20 || Float.valueOf(0).equals(variables.get("var.player_loaded")))
+            throw new IllegalStateException("Animation did not load");
+        System.out.println("RC_TEST animation variables=" + variables.size());
+        Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+        var iris = api.getMethod("getInstance").invoke(null);
+        boolean enabled = (boolean) api.getMethod("isShaderPackInUse").invoke(iris);
+        System.out.println("RC_TEST Iris shaders=" + enabled);
+        if (enabled != @SHADER@) throw new IllegalStateException("Shader pack did not match test");
+        game.options.setCameraType(CameraType.FIRST_PERSON);
+        return true;
+    }
+}

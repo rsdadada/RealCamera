@@ -1,0 +1,65 @@
+package com.xtracr.rcprobe;
+
+import com.xtracr.realcamera.config.BindTarget;
+import com.xtracr.realcamera.config.@DISABLE@DisableConfig;
+import com.xtracr.realcamera.config.@UV@UVRectangle;
+import com.xtracr.realcamera.gui.ModelViewScreen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+
+import java.util.List;
+
+/** Exercise the editor's live widget values in an initialized screen without writing user configuration. */
+final class DraftProbe {
+    private static Object field(ModelViewScreen screen, String name) throws ReflectiveOperationException {
+        var field = ModelViewScreen.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(screen);
+    }
+
+    private static DisableConfig last(ModelViewScreen screen, String name) throws ReflectiveOperationException {
+        var method = ModelViewScreen.class.getDeclaredMethod(name);
+        method.setAccessible(true);
+        BindTarget target = (BindTarget) method.invoke(screen);
+        var configs = target.@RENDER@disableConfigs();
+        return configs.get(configs.size() - 1);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void check(ModelViewScreen screen) throws ReflectiveOperationException {
+        var entries = (List<DisableConfig>) field(screen, "disableConfigs");
+        int size = entries.size();
+        DisableConfig saved = new DisableConfig("draft_test", "minecraft:skins/", false,
+                List.of(new UVRectangle(0, 0, 0.5f, 0.5f)));
+        entries.add(saved);
+        var load = ModelViewScreen.class.getDeclaredMethod("loadDisableConfig", DisableConfig.class);
+        load.setAccessible(true);
+        load.invoke(screen, saved);
+        var category = (CycleButton) field(screen, "toggleCategoryButton");
+        var type = ((Enum) category.getValue()).getDeclaringClass();
+        var id = (EditBox) field(screen, "disabledIdField");
+        var name = (EditBox) field(screen, "disabledNameField");
+        category.setValue(Enum.valueOf(type, "DISABLE"));
+        id.setValue("test:changed");
+        var draft = last(screen, "genPreviewBindTarget");
+        if (!draft.textureId().equals("test:changed") || draft.rectangles().size() != 1
+                || last(screen, "genBindTarget") != saved || entries.get(size) != saved)
+            throw new IllegalStateException("Preview must include edits, export must preserve saved entries");
+        category.setValue(Enum.valueOf(type, "CONFIGS"));
+        if (last(screen, "genPreviewBindTarget") != saved)
+            throw new IllegalStateException("Draft leaked to an unrelated tab");
+        category.setValue(Enum.valueOf(type, "DISABLE"));
+        name.setValue("test_new");
+        if (last(screen, "genPreviewBindTarget") != saved || entries.size() != size + 1)
+            throw new IllegalStateException("Preview inserted an unrelated draft");
+        name.setValue(saved.name());
+        var sync = ModelViewScreen.class.getDeclaredMethod("syncDisableDraft", Button.class, boolean.class);
+        sync.setAccessible(true);
+        if (!(boolean) sync.invoke(screen, null, true) || !last(screen, "genBindTarget").textureId().equals("test:changed")
+                || entries.size() != size + 1)
+            throw new IllegalStateException("Draft could not be committed once");
+        entries.remove(size);
+        System.out.println("RC_TEST editor draft preview, tab isolation, export and commit passed");
+    }
+}

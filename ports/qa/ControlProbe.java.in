@@ -1,0 +1,54 @@
+package com.xtracr.rcprobe;
+
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+
+import java.io.File;
+
+/** Same flat world and launcher, with Real Camera entirely absent. */
+public final class ClientProbe {
+    private static long start;
+    private static boolean entered, finished;
+
+    public static void afterFrame(Minecraft game) {
+        if (finished) return;
+        if (start == 0) start = System.nanoTime();
+        if (!new File(game.gameDirectory, ".realcamera-test").isFile() || System.nanoTime() - start > 180_000_000_000L) {
+            System.err.println("RC_TEST FAIL control could not enter the test world");
+            finished = true;
+            game.stop();
+            return;
+        }
+        if (!entered) {
+            if (GameAdapter.proceedAfterWarnings(game)) return;
+            if (!(GameAdapter.screen(game) instanceof TitleScreen) || !GameAdapter.ready(game)) return;
+            entered = true;
+            game.options.pauseOnLostFocus = false;
+            game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            GameAdapter.enter(game);
+            return;
+        }
+        if (GameAdapter.backUpTestWorld(game) || game.player == null || game.level == null) return;
+        if (GameAdapter.screen(game) != null || game.player.tickCount < 100) return;
+        try {
+            test(game);
+        } catch (Exception failure) {
+            System.err.println("RC_TEST FAIL control " + failure);
+            finished = true;
+            game.stop();
+        }
+    }
+
+    private static void test(Minecraft game) throws Exception {
+        @CONTROL_STEP@
+    }
+
+    private static void capture(Minecraft game) {
+        System.out.println("RC_TEST third person control without Real Camera");
+        GameAdapter.capture(game, "control");
+        finished = true;
+        System.out.println("RC_TEST PASS");
+        game.stop();
+    }
+}
