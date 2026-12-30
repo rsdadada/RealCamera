@@ -30,7 +30,7 @@ public abstract class MixinLevelRenderer {
     private Matrix4f realcamera$modelView;
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void realcamera$captureView(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
+    private void realcamera$captureView(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean outline, Camera camera, GameRenderer gameRenderer, Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
         realcamera$modelView = modelView;
     }
 
