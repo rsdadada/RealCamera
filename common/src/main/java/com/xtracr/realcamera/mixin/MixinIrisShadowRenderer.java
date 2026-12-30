@@ -7,7 +7,6 @@ import com.xtracr.realcamera.compat.EMFCompat;
 import net.irisshaders.iris.mixin.LevelRendererAccessor;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.state.CameraRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -16,10 +15,10 @@ import org.spongepowered.asm.mixin.Pseudo;
 @Mixin(targets = "net.irisshaders.iris.shadows.ShadowRenderer", remap = false)
 abstract class MixinIrisShadowRenderer {
     @WrapMethod(method = "renderShadows", remap = false, require = 0, expect = 0, allow = 1)
-    private void realcamera$preserveAnimation(LevelRendererAccessor renderer, Camera camera, CameraRenderState state, Operation<Void> original) {
+    private void realcamera$preserveAnimation(LevelRendererAccessor renderer, Camera camera, Operation<Void> original) {
         var entity = RealCameraCore.isRendering() ? Minecraft.getInstance().getCameraEntity() : null;
         try (var ignored = EMFCompat.preserve(entity)) {
-            original.call(renderer, camera, state);
+            original.call(renderer, camera);
         }
     }
 }

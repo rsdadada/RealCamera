@@ -36,7 +36,7 @@ public final class CompatibilityHelper {
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
             Method FC_Freecam_isEnabled = FC_Freecam.getDeclaredMethod("isEnabled");
-            DisableHelper.MAIN_FEATURE.registerOr(ignoredEntity -> {
+            DisableHelper.MAIN_FEATURE.registerOr(player -> {
                 try {
                     return (boolean) FC_Freecam_isEnabled.invoke(null);
                 } catch (Exception ignored) {
@@ -59,7 +59,7 @@ public final class CompatibilityHelper {
             Class<?> SBW_ClientEventHandler = Class.forName("com.atsuishio.superbwarfare.event.ClientEventHandler");
             SBW_ClientEventHandler_zoomTime = SBW_ClientEventHandler.getDeclaredField("zoomTime");
             SBW_VehicleEntity = Class.forName("com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity");
-            DisableHelper.MAIN_FEATURE.registerOrInBinding(ignored -> CompatibilityHelper.SBW_gunsIsZooming());
+            DisableHelper.MAIN_FEATURE.registerOrInBinding(player -> CompatibilityHelper.SBW_gunsIsZooming());
             DisableHelper.MAIN_FEATURE.registerOrInBinding(CompatibilityHelper::SBW_isDrivingVehicle);
         } catch (Exception e) {
             RealCamera.LOGGER.warn("Compatibility with SuperbWarfare is outdated: [{}] {}", e.getClass().getName(), e.getMessage());

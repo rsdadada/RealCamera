@@ -36,8 +36,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -473,13 +472,8 @@ public final class ModelViewScreen extends Screen {
     }
 
     private void renderCulledModels(GuiGraphics graphics, ModelAnalyser analyser, TargetConfig config, List<ModelSnapshot> modelRecords) {
-        int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
         GUIHelper.enableScissor(graphics, modelViewArea);
-        float invScale = 1.0f / modelScale;
-        Matrix4f modelTransform = new Matrix4f();
-        modelTransform.scale(invScale, invScale, -invScale);
-        modelTransform.translate(-(x1 + x2) / 2.0f, -(y1 + y2) / 2.0f, 0);
-        GUIHelper.culledModels(graphics, modelRecords, modelScale, modelTransform, x1, y1, x2, y2);
+        GUIHelper.culledModels(graphics, modelRecords, new Matrix4f());
         if (toggleCategoryButton.getValue() != Category.PREVIEW) analyser.drawFocusedInModelArea(graphics);
         if (toggleCategoryButton.getValue() == Category.CONFIGS) analyser.drawBindTarget(graphics, config, modelScale);
         else analyser.drawCameraDirections(graphics, modelScale);
@@ -492,11 +486,11 @@ public final class ModelViewScreen extends Screen {
         GUIHelper.enableScissor(graphics, textureViewArea);
         float scale = (textureScale * textureViewArea.width()) / (float) DEFAULT_SCALE;
         Vector3f offset = new Vector3f((float) textureX - 0.5f, (float) textureY - 0.5f, 0);
-        GUIHelper.flattenedModels(graphics, textureRecords, offset, x1, y1, x2, y2, scale);
         Matrix4f texturePose = new Matrix4f();
         texturePose.translate((x1 + x2) / 2.0f, (y1 + y2) / 2.0f, 0);
         texturePose.scale(scale, scale, -scale);
         texturePose.translate(offset);
+        GUIHelper.flattenedModels(graphics, textureRecords, texturePose);
         analyser.drawFocusedInTextureArea(graphics, texturePose);
         graphics.disableScissor();
     }
@@ -760,7 +754,7 @@ public final class ModelViewScreen extends Screen {
     }
 
     private <T> CycleButton.Builder<T> createCyclingButtonBuilder(Map<T, Component> messages, T defaultValue) {
-        return new CycleButton.Builder<T>(messages::get).withValues(messages.keySet()).withInitialValue(defaultValue);
+        return new CycleButton.Builder<T>(messages::get).withInitialValue(defaultValue).withValues(messages.keySet());
     }
 
     private DoubleSlider createSlider(String key, int width, double min, double max) {
@@ -859,54 +853,54 @@ public final class ModelViewScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double storedX = clickedX, storedY = clickedY;
         clickedX = clickedY = -1;
-        if (event.input() == InputConstants.MOUSE_BUTTON_LEFT && toggleCategoryButton.getValue() != Category.PREVIEW) {
-            if (InputConstants.isKeyDown(minecraft.getWindow(), modifierKey.getValue())) {
-                if (leftClickedWithModifier(event.x(), event.y())) return true;
-            } else if (inTextureViewArea(event.x(), event.y())) {
-                if (super.mouseClicked(event, doubleClick)) return true;
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && toggleCategoryButton.getValue() != Category.PREVIEW) {
+            if (InputConstants.isKeyDown(minecraft.getWindow().getWindow(), modifierKey.getValue())) {
+                if (leftClickedWithModifier(mouseX, mouseY)) return true;
+            } else if (inTextureViewArea(mouseX, mouseY)) {
+                if (super.mouseClicked(mouseX, mouseY, button)) return true;
                 if (storedX >= 0 && storedY >= 0) {
-                    float xMin = (float) Math.min(storedX, event.x()), yMin = (float) Math.min(storedY, event.y()), xMax = (float) Math.max(storedX, event.x()), yMax = (float) Math.max(storedY, event.y());
+                    float xMin = (float) Math.min(storedX, mouseX), yMin = (float) Math.min(storedY, mouseY), xMax = (float) Math.max(storedX, mouseX), yMax = (float) Math.max(storedY, mouseY);
                     setFocused(addRectWidget(new UVRectangleWidget(xMin, yMin, xMax, yMax, textureViewArea)));
                     return true;
                 }
-                clickedX = (int) event.x();
-                clickedY = (int) event.y();
+                clickedX = (int) mouseX;
+                clickedY = (int) mouseY;
                 return true;
             }
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
-        if (event.input() == InputConstants.MOUSE_BUTTON_LEFT && !InputConstants.isKeyDown(minecraft.getWindow(), modifierKey.getValue())) {
-            if (inModelViewArea(event.x(), event.y())) {
-                xRot += (float) (Math.PI * dy / ySize);
-                yRot -= (float) (Math.PI * dx / middleWidth);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && !InputConstants.isKeyDown(minecraft.getWindow().getWindow(), modifierKey.getValue())) {
+            if (inModelViewArea(mouseX, mouseY)) {
+                xRot += (float) (Math.PI * deltaY / ySize);
+                yRot -= (float) (Math.PI * deltaX / middleWidth);
                 return true;
             }
-        } else if (event.input() == InputConstants.MOUSE_BUTTON_RIGHT) {
-            if (inModelViewArea(event.x(), event.y())) {
-                modelX += dx / modelScale;
-                modelY += dy / modelScale;
+        } else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (inModelViewArea(mouseX, mouseY)) {
+                modelX += deltaX / modelScale;
+                modelY += deltaY / modelScale;
                 return true;
             }
-            if (inTextureViewArea(event.x(), event.y())) {
-                textureX += dx / textureScale;
-                textureY += dy / textureScale;
+            if (inTextureViewArea(mouseX, mouseY)) {
+                textureX += deltaX / textureScale;
+                textureY += deltaY / textureScale;
                 return true;
             }
         }
-        return super.mouseDragged(event, dx, dy);
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (inModelViewArea(mouseX, mouseY)) {
-            if (InputConstants.isKeyDown(minecraft.getWindow(), modifierKey.getValue())) {
+            if (InputConstants.isKeyDown(minecraft.getWindow().getWindow(), modifierKey.getValue())) {
                 if (toggleCategoryButton.getValue() == Category.DISABLE && selectionModeButton.getValue() == 2)
                     selectionRadius = Mth.clamp(selectionRadius + (int) verticalAmount * 2, 2, 48);
                 else layers = Math.max(0, layers + (int) verticalAmount);
@@ -921,12 +915,12 @@ public final class ModelViewScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(@NonNull KeyEvent event) {
-        if (event.isSelection()) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (CommonInputs.selected(keyCode)) {
             GuiEventListener focused = getFocused();
             if (focused != null && !focused.isFocused()) setFocused(focusedRectWidget);
         }
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -989,7 +983,7 @@ public final class ModelViewScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
             Vec2 minXY = translateUVToXY(uMin, vMin, textureViewArea), maxXY = translateUVToXY(uMax, vMax, textureViewArea);
             float x1 = minXY.x, y1 = minXY.y, x2 = maxXY.x, y2 = maxXY.y, width = x2 - x1, height = y2 - y1;
             setX((int) x1);
@@ -1005,16 +999,16 @@ public final class ModelViewScreen extends Screen {
         }
 
         @Override
-        public boolean keyPressed(@NonNull KeyEvent event) {
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
             if (textureViewArea == null) return false;
-            if (event.input() == InputConstants.KEY_DELETE && deleteFocusedRectWidget()) return true;
-            if (event.isSelection() && uMin < uMax && vMin < vMax) {
+            if (keyCode == InputConstants.KEY_DELETE && deleteFocusedRectWidget()) return true;
+            if (CommonInputs.selected(keyCode) && uMin < uMax && vMin < vMax) {
                 textureX = 0.5 * (1 - uMin - uMax);
                 textureY = 0.5 * (1 - vMin - vMax);
                 textureScale = (int) Mth.clamp(32d * DEFAULT_SCALE / (textureViewArea.width() * Math.sqrt((uMax - uMin) * (vMax - vMin))), MIN_SCALE, MAX_SCALE);
                 return true;
             }
-            return super.keyPressed(event);
+            return super.keyPressed(keyCode, scanCode, modifiers);
         }
 
         @Override

@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(FishingHookRenderer.class)
 public abstract class MixinFishingHookRenderer {
     @WrapOperation(method = "getPlayerHandPos", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
-    private boolean realcamera$redirectIsFirstPerson(CameraType instance, Operation<Boolean> original, Player owner) {
-        if (DisableHelper.RENDER_HANDS.disabled(owner)) return false;
+    private boolean realcamera$redirectIsFirstPerson(CameraType instance, Operation<Boolean> original, Player player) {
+        if (DisableHelper.RENDER_HANDS.disabled(player)) return false;
         return original.call(instance);
     }
 }

@@ -6,11 +6,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public final class NumberWidgetPair extends AbstractWidget {
     private final DoubleSlider slider;
@@ -82,23 +79,23 @@ public final class NumberWidgetPair extends AbstractWidget {
     }
 
     @Override
-    public void renderWidget(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    protected void renderWidget(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         getActiveWidget().render(graphics, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        return getActiveWidget().mouseClicked(event, doubleClick);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return getActiveWidget().mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
-        return getActiveWidget().mouseDragged(event, dx, dy);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return getActiveWidget().mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
-        return getActiveWidget().mouseReleased(event);
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return getActiveWidget().mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -107,13 +104,13 @@ public final class NumberWidgetPair extends AbstractWidget {
     }
 
     @Override
-    public boolean keyPressed(@NonNull KeyEvent event) {
-        return getActiveWidget().keyPressed(event);
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        return getActiveWidget().keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
-    public boolean charTyped(@NonNull CharacterEvent event) {
-        return getActiveWidget().charTyped(event);
+    public boolean charTyped(char codePoint, int modifiers) {
+        return getActiveWidget().charTyped(codePoint, modifiers);
     }
 
     @Override
@@ -127,7 +124,7 @@ public final class NumberWidgetPair extends AbstractWidget {
     }
 
     @Override
-    protected void updateWidgetNarration(@NonNull NarrationElementOutput output) {
+    protected void updateWidgetNarration(@NotNull NarrationElementOutput output) {
         getActiveWidget().updateNarration(output);
     }
 }

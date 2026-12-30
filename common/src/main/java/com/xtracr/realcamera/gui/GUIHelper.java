@@ -1,28 +1,22 @@
 package com.xtracr.realcamera.gui;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.xtracr.realcamera.mixin.accessor.GuiGraphicsAccessor;
 import com.xtracr.realcamera.renderer.state.ModelSnapshot;
-import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
-import com.xtracr.realcamera.renderer.state.gui.*;
+import com.xtracr.realcamera.renderer.state.Primitive;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3x2f;
-import org.joml.Matrix4fc;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
-public final class GUIHelper {
-    @Nullable
-    public static ScreenRectangle getBounds(int x0, int y0, int x1, int y1, Matrix3x2f pose, @Nullable ScreenRectangle scissorArea) {
-        ScreenRectangle scissorArea2 = new ScreenRectangle(x0, y0, x1 - x0, y1 - y0).transformMaxBounds(pose);
-        return scissorArea != null ? scissorArea.intersection(scissorArea2) : scissorArea2;
-    }
+public class GUIHelper {
+    public static final int MODEL_MIN_Z = 0, MODEL_MAX_Z = 200;
 
     public static void enableScissor(GuiGraphics graphics, ScreenRectangle rectangle) {
         graphics.enableScissor(rectangle.left(), rectangle.top(), rectangle.right(), rectangle.bottom());
@@ -33,9 +27,23 @@ public final class GUIHelper {
     }
 
     public static void fill(GuiGraphics graphics, float x0, float y0, float x1, float y1, float z, int argb) {
-        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitGuiElement(new ColoredFloatRectangleRenderState(
-                RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
-                x0, y0, x1, y1, z, argb, ((GuiGraphicsAccessor) graphics).getScissorStack().peek()));
+        Matrix4f matrix4f = graphics.pose().last().pose();
+        if (x0 < x1) {
+            float o = x0;
+            x0 = x1;
+            x1 = o;
+        }
+        if (y0 < y1) {
+            float o = y0;
+            y0 = y1;
+            y1 = o;
+        }
+        VertexConsumer buffer = ((GuiGraphicsAccessor) graphics).realcamera$getBufferSource().getBuffer(RenderType.gui());
+        buffer.addVertex(matrix4f, x0, y0, z).setColor(argb);
+        buffer.addVertex(matrix4f, x0, y1, z).setColor(argb);
+        buffer.addVertex(matrix4f, x1, y1, z).setColor(argb);
+        buffer.addVertex(matrix4f, x1, y0, z).setColor(argb);
+        graphics.flush();
     }
 
     public static void outline(GuiGraphics graphics, float x, float y, float width, float height, int argb) {
@@ -49,34 +57,57 @@ public final class GUIHelper {
         triangleOrQuad(graphics, primitive, z, argb, false);
     }
 
-    public static void triangleOrQuad(GuiGraphics graphics, Primitive primitive, float z, int argb, boolean reversed) {
-        if (!primitive.isFace()) return;
-        int last = primitive.vertexCount() - 1;
-        VertexData a = primitive.vertex(reversed ? last : 0);
-        VertexData b = primitive.vertex(reversed ? last - 1 : 1);
-        VertexData c = primitive.vertex(reversed ? last - 2 : 2);
-        VertexData d = primitive.vertexCount() == 4 ? primitive.vertex(reversed ? 0 : 3) : c;
-        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitGuiElement(new ColoredFloatQuadRenderState(
-                RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
-                a.x(), a.y(), z, b.x(), b.y(), z, c.x(), c.y(), z, d.x(), d.y(), z, argb, ((GuiGraphicsAccessor) graphics).getScissorStack().peek()));
+    public static void triangleOrQuad(GuiGraphics graphics, Primitive primitive, float z, int argb, boolean reverse) {
+        int count = primitive.vertexCount();
+        if (count < 3) return;
+        VertexConsumer buffer = ((GuiGraphicsAccessor) graphics).realcamera$getBufferSource().getBuffer(RenderType.gui());
+        for (int i = 0; i < 4; i++) {
+            int index = Math.min(count - 1, i);
+            var vertex = primitive.vertex(reverse ? count - 1 - index : index);
+            buffer.addVertex(vertex.x(), vertex.y(), z).setColor(argb);
+        }
+        graphics.flush();
     }
 
     public static void vector(GuiGraphics graphics, Vec3 start, Vec3 vector, float z, int argb) {
-        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitGuiElement(new ColoredFloatLineRenderState(
-                RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
-                (float) start.x(), (float) start.y(), z,
-                (float) vector.x(), (float) vector.y(), 0, argb, ((GuiGraphicsAccessor) graphics).getScissorStack().peek()));
+        VertexConsumer buffer = ((GuiGraphicsAccessor) graphics).realcamera$getBufferSource().getBuffer(RenderType.lines());
+        buffer.addVertex((float) start.x, (float) start.y, z).setColor(argb).setNormal((float) vector.x, (float) vector.y, 0);
+        buffer.addVertex((float) (start.x + vector.x), (float) (start.y + vector.y), z).setColor(argb).setNormal((float) vector.x, (float) vector.y, 0);
+        graphics.flush();
     }
 
-    public static void culledModels(GuiGraphics graphics, List<ModelSnapshot> snapshots, float scale, Matrix4fc transform, int x0, int y0, int x1, int y1) {
-        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitPicturesInPictureState(
-                new GuiCulledModelsRenderState(snapshots, transform, x0, y0, x1, y1, scale, ((GuiGraphicsAccessor) graphics).getScissorStack().peek())
-        );
+    public static void culledModels(GuiGraphics graphics, List<ModelSnapshot> modelRecords, Matrix4f transform) {
+        float minEntityZ = MODEL_MIN_Z, maxEntityZ = MODEL_MAX_Z;
+        for (ModelSnapshot record : modelRecords) {
+            for (VertexData vertex : record) {
+                if (vertex.z() < minEntityZ) minEntityZ = vertex.z();
+                if (vertex.z() > maxEntityZ) maxEntityZ = vertex.z();
+            }
+        }
+        Matrix4f positionMatrix = new Matrix4f(transform).scale(1, 1, MODEL_MAX_Z / (maxEntityZ - minEntityZ)).translate(0, 0, -minEntityZ);
+        Matrix3f normalMatrix = positionMatrix.normal(new Matrix3f());
+        modelRecords.forEach(record -> {
+            VertexConsumer buffer = ((GuiGraphicsAccessor) graphics).realcamera$getBufferSource().getBuffer(record.renderType());
+            if (!record.renderType().canConsolidateConsecutiveGeometry()) {
+                for (VertexData vertex : record) vertex.render(buffer, positionMatrix, normalMatrix);
+                return;
+            }
+            for (var primitive : record.primitives()) {
+                for (VertexData vertex : primitive) vertex.render(buffer, positionMatrix, normalMatrix);
+            }
+        });
+        graphics.flush();
     }
 
-    public static void flattenedModels(GuiGraphics graphics, List<ModelSnapshot> snapshots, Vector3f translation, int x0, int y0, int x1, int y1, float scale) {
-        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitPicturesInPictureState(
-                new GuiFlattenedModelsRenderState(snapshots, translation, x0, y0, x1, y1, scale, ((GuiGraphicsAccessor) graphics).getScissorStack().peek())
-        );
+    public static void flattenedModels(GuiGraphics graphics, List<ModelSnapshot> textureRecords, Matrix4f positionMatrix) {
+        textureRecords.forEach(record -> {
+            VertexConsumer buffer = ((GuiGraphicsAccessor) graphics).realcamera$getBufferSource().getBuffer(record.renderType());
+            Vector3f position = new Vector3f();
+            for (VertexData vertex : record) {
+                position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
+                buffer.addVertex(position.x(), position.y(), 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
+            }
+        });
+        graphics.flush();
     }
 }

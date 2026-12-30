@@ -25,21 +25,21 @@ Make the camera more realistic in the first-person view.
 [[dependencies.realcamera]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.9.16-beta],[21.10.64,)"
+versionRange = "[21.2.1-beta],[21.3.100,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.realcamera]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.9],[1.21.10]"
+versionRange = "[1.21.2],[1.21.3]"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.realcamera]]
 modId = "cloth_config"
 type = "optional"
-versionRange = "[20.0,)"
+versionRange = "[16.0,)"
 ordering = "NONE"
 side = "CLIENT"
 [dependencies.realcamera.mc-publish]
