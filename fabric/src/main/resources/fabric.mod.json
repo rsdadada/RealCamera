@@ -27,15 +27,15 @@
     "realcamera.mixins.json",
     "realcamera-common.mixins.json"
   ],
-  "accessWidener": "realcamera.accesswidener",
   "depends": {
     "fabricloader": ">=0.19.3",
-    "fabric-api": "*",
-    "minecraft": "1.20.1",
+    "fabric": "*",
+    "minecraft": "1.19",
     "java": ">=17"
   },
   "recommends": {
     "modmenu": "*",
     "cloth-config": "*"
-  }
+  },
+  "accessWidener": "realcamera.accesswidener"
 }

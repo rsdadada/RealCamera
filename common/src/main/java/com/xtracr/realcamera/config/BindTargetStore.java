@@ -1,5 +1,7 @@
 package com.xtracr.realcamera.config;
 
+import com.google.gson.annotations.JsonAdapter;
+import com.xtracr.realcamera.config.codec.BindingRecordReader;
 import com.google.gson.Gson;
 import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
@@ -244,6 +246,7 @@ public final class BindTargetStore {
     /**
      * On-disk representation of a single target; the id is given by the file location.
      */
+    @JsonAdapter(BindingRecordReader.class)
     private record TargetFile(TargetConfig target, OffsetConfig offsets, RenderConfig render, int priority) {
         private TargetFile {
             target = target == null ? TargetConfig.EMPTY : target;

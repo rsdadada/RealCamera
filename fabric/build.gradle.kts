@@ -33,6 +33,8 @@ tasks.withType<JavaCompile> {
 }
 
 dependencies {
+    implementation("org.joml:joml:1.10.5")
+    include("org.joml:joml:1.10.5")
     minecraft("com.mojang:minecraft:$minecraftVersion")
     mappings(loom.officialMojangMappings())
 

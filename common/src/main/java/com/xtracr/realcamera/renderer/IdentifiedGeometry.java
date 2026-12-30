@@ -1,5 +1,6 @@
 package com.xtracr.realcamera.renderer;
 
+import com.xtracr.realcamera.util.RenderTypeCache;
 import net.minecraft.client.renderer.RenderType;
 
 public interface IdentifiedGeometry extends VertexGeometry {
@@ -8,6 +9,6 @@ public interface IdentifiedGeometry extends VertexGeometry {
     String textureId();
 
     default boolean containsTextureId(String textureId) {
-        return textureId().contains(textureId);
+        return RenderTypeCache.matchesTexture(textureId(), textureId);
     }
 }

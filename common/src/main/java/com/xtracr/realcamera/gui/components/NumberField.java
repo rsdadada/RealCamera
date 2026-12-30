@@ -4,16 +4,15 @@ import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.util.LocUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.navigation.CommonInputs;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.xtracr.realcamera.gui.LegacyLayout.TextField;
+import com.xtracr.realcamera.gui.LegacyLayout.Tooltip;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-public abstract class NumberField<T extends Comparable<T>> extends EditBox {
+public abstract class NumberField<T extends Comparable<T>> extends TextField {
     private final T defaultValue;
     protected T maximum, minimum;
     private Tooltip tooltip;
@@ -92,8 +91,8 @@ public abstract class NumberField<T extends Comparable<T>> extends EditBox {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (CommonInputs.selected(keyCode)) {
-            setFocused(false);
+        if ((keyCode == 257 || keyCode == 335 || keyCode == 32)) {
+            setFocus(false);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -106,9 +105,9 @@ public abstract class NumberField<T extends Comparable<T>> extends EditBox {
     }
 
     @Override
-    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float deltaTick) {
+    public void render(PoseStack graphics, int mouseX, int mouseY, float deltaTick) {
         checkText();
-        super.renderWidget(graphics, mouseX, mouseY, deltaTick);
+        super.render(graphics, mouseX, mouseY, deltaTick);
     }
 
     private static class FloatField extends NumberField<Float> {

@@ -22,7 +22,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 @SuppressWarnings("unused")
-public class RealCameraAPI {
+public final class RealCameraAPI {
     private static final List<Registration> REGISTRATIONS = new ArrayList<>();
     private static final List<Consumer<Boolean>> COMPUTE_HOOKS = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Boolean>> SCREEN_HOOKS = new CopyOnWriteArrayList<>();

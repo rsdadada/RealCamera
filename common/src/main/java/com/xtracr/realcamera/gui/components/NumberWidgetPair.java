@@ -3,7 +3,7 @@ package com.xtracr.realcamera.gui.components;
 import com.xtracr.realcamera.util.LocUtil;
 import com.xtracr.realcamera.util.MathUtil;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -49,18 +49,9 @@ public final class NumberWidgetPair extends AbstractWidget {
         return isUseSlider() ? slider : field;
     }
 
-    @Override
-    public void setX(int x) {
-        super.setX(x);
-        slider.setX(x);
-        field.setX(x);
-    }
-
-    @Override
-    public void setY(int y) {
-        super.setY(y);
-        slider.setY(y);
-        field.setY(y);
+    public void positionChildren() {
+        slider.x = field.x = x;
+        slider.y = field.y = y;
     }
 
     @Override
@@ -71,7 +62,7 @@ public final class NumberWidgetPair extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float deltaTick) {
+    public void renderButton(PoseStack graphics, int mouseX, int mouseY, float deltaTick) {
         getActiveWidget().render(graphics, mouseX, mouseY, deltaTick);
     }
 
@@ -108,15 +99,12 @@ public final class NumberWidgetPair extends AbstractWidget {
     @Override
     public void setFocused(boolean focused) {
         super.setFocused(focused);
-        if (focused) getActiveWidget().setFocused(true);
-        else {
-            slider.setFocused(false);
-            field.setFocused(false);
-        }
+        slider.setFocused(focused && useSlider);
+        field.setFocus(focused && !useSlider);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput output) {
+    public void updateNarration(NarrationElementOutput output) {
         getActiveWidget().updateNarration(output);
     }
 }

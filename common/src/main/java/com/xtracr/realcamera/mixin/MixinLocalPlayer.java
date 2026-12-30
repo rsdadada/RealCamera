@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LocalPlayer.class)
 public abstract class MixinLocalPlayer extends AbstractClientPlayer {
     public MixinLocalPlayer(ClientLevel world, GameProfile profile) {
-        super(world, profile);
+        super(world, profile, null);
     }
 
     @Inject(method = "getRopeHoldPosition", at = @At("HEAD"), cancellable = true)
@@ -33,7 +33,7 @@ public abstract class MixinLocalPlayer extends AbstractClientPlayer {
     public @NotNull HitResult pick(double maxDistance, float deltaTick, boolean includeFluids) {
         if (!ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
             Pair<Vec3, Vec3> fromAndTo = RaycastUtil.getFromAndTo(this, maxDistance * maxDistance, deltaTick);
-            return level().clip(new ClipContext(fromAndTo.getFirst(), fromAndTo.getSecond(), ClipContext.Block.OUTLINE,
+            return level.clip(new ClipContext(fromAndTo.getFirst(), fromAndTo.getSecond(), ClipContext.Block.OUTLINE,
                     includeFluids ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, this));
         }
         return super.pick(maxDistance, deltaTick, includeFluids);

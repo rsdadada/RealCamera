@@ -18,9 +18,6 @@ import java.lang.reflect.Method;
 
 public class CompatibilityHelper {
     private static PlatformHelper platformHelper;
-    private static Method NEA_playerTransformer_setDeltaTick;
-    private static Field NEA_NEAnimationsLoader_INSTANCE;
-    private static Field NEA_NEAnimationsLoader_playerTransformer;
     private static Field SBW_ClientEventHandler_zoomTime;
     private static Class<?> SBW_VehicleEntity;
     private static Method TACZ_fromLocalPlayer;
@@ -29,9 +26,8 @@ public class CompatibilityHelper {
     public static void initialize(PlatformHelper platformHelper) {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
-        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
-        if (isModLoaded("yes_steve_model") || isModLoaded("ysm")) YSMCompat.register();
-        if (isModLoaded("firstperson")) try {
+        if (isModLoaded("yes_steve_model")) YSMCompat.register();
+        if (isModLoaded("firstperson") || isModLoaded("firstpersonmod")) try {
             // Only suppress the second body while Real Camera draws its own.
             Class<?> api = Class.forName("dev.tr7zw.firstperson.api.FirstPersonAPI");
             Class<?> handler = Class.forName("dev.tr7zw.firstperson.api.ActivationHandler");
@@ -52,15 +48,6 @@ public class CompatibilityHelper {
             });
         } catch (Exception e) {
             RealCamera.LOGGER.warn("Compatibility with Freecam is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
-        }
-        if (isModLoaded("notenoughanimations")) try {
-            Class<?> NEA_NEAnimationsLoader = Class.forName("dev.tr7zw.notenoughanimations.NEAnimationsLoader");
-            Class<?> NEA_PlayerTransformer = Class.forName("dev.tr7zw.notenoughanimations.logic.PlayerTransformer");
-            NEA_playerTransformer_setDeltaTick = NEA_PlayerTransformer.getDeclaredMethod("setDeltaTick", float.class);
-            NEA_NEAnimationsLoader_INSTANCE = NEA_NEAnimationsLoader.getDeclaredField("INSTANCE");
-            NEA_NEAnimationsLoader_playerTransformer = NEA_NEAnimationsLoader.getDeclaredField("playerTransformer");
-        } catch (Exception e) {
-            RealCamera.LOGGER.warn("Compatibility with Not Enough Animations is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
         }
         if (isModLoaded("superbwarfare")) try {
             Class<?> SBW_ClientEventHandler = Class.forName("com.atsuishio.superbwarfare.event.ClientEventHandler");
@@ -107,15 +94,6 @@ public class CompatibilityHelper {
             TACZ_getAimingProgress = null;
             RealCamera.LOGGER.warn("Unable to read TaCZ aiming progress", e);
             return false;
-        }
-    }
-
-    public static void NEA_setDeltaTick(float deltaTick) {
-        if (NEA_playerTransformer_setDeltaTick != null) try {
-            Object INSTANCE = NEA_NEAnimationsLoader_INSTANCE.get(null);
-            Object playerTransformer = NEA_NEAnimationsLoader_playerTransformer.get(INSTANCE);
-            NEA_playerTransformer_setDeltaTick.invoke(playerTransformer, deltaTick);
-        } catch (Exception ignored) {
         }
     }
 

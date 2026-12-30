@@ -23,13 +23,6 @@ public interface MultiVertexCatcher extends MultiBufferSource {
 
     Iterable<IdentifiedVertexBuffer> collectBuffers();
 
-    /** Only Real Camera owns these builders. Leave other consumers on YSM's normal GPU path. */
-    final class CaptureBuilder extends BufferBuilder {
-        private CaptureBuilder(int size) {
-            super(size);
-        }
-    }
-
     class MeshCatcher extends MultiBufferSource.BufferSource implements MultiVertexCatcher {
         protected final SortedMap<RenderType, BufferBuilder> startedBuilders = new Object2ObjectLinkedOpenHashMap<>();
         private final SortedMap<RenderType, BufferBuilderPool> bufferPools = new Object2ObjectLinkedOpenHashMap<>();
@@ -109,7 +102,7 @@ public interface MultiVertexCatcher extends MultiBufferSource {
                     bufferBuilder = pool[next++];
                 } else {
                     pool = Arrays.copyOf(pool, pool.length + 1);
-                    pool[next++] = bufferBuilder = new CaptureBuilder(bufferSize);
+                    pool[next++] = bufferBuilder = new BufferBuilder(bufferSize);
                 }
                 return bufferBuilder;
             }

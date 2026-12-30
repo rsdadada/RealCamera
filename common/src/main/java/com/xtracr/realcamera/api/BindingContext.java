@@ -1,5 +1,6 @@
 package com.xtracr.realcamera.api;
 
+import com.xtracr.realcamera.util.RenderTypeCache;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.binding.TargetConfig;
 import com.xtracr.realcamera.util.ReferenceFrame;
@@ -47,7 +48,7 @@ public final class BindingContext {
         for (var target : ConfigFile.bindTargets().ordered()) {
             TargetConfig config = target.targetConfig();
             if (config.isEmpty() || !target.id().getNamespace().equals(namespace)) continue;
-            if (textureId.contains(config.textureId())) matched.add(new Target(target.id().getPath(), config));
+            if (RenderTypeCache.matchesTexture(textureId, config.textureId())) matched.add(new Target(target.id().getPath(), config));
         }
         int index = ConfigFile.config().binding.activeConfigIndex;
         if (index <= 0 || matched.isEmpty()) return List.copyOf(matched);

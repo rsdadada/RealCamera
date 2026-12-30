@@ -1,5 +1,7 @@
 package com.xtracr.realcamera.config.binding;
 
+import com.google.gson.annotations.JsonAdapter;
+import com.xtracr.realcamera.config.codec.BindingRecordReader;
 import com.xtracr.realcamera.renderer.state.VertexData.UV;
 
 import java.util.Objects;
@@ -8,6 +10,7 @@ import java.util.Objects;
  * Describes which UV coordinates of a texture define a target. A target without a definition uses
  * {@link #EMPTY}, whose texture id is blank.
  */
+@JsonAdapter(BindingRecordReader.class)
 public record TargetConfig(String textureId,
                            float forwardU, float forwardV,
                            float upwardU, float upwardV,
