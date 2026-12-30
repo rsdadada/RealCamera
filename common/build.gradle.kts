@@ -26,6 +26,8 @@ tasks.withType<JavaCompile> {
     options.release.set(javaVersion.toInt())
 }
 
+val irisApi = sourceSets.create("irisApi")
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
 
@@ -33,10 +35,20 @@ dependencies {
     // compileOnly so it doesn't leak into neoforge's runtime classpath
     compileOnly("net.fabricmc:fabric-loader:$fabricLoaderVersion")
 
+    // Iris signature stub for the optional shadow pass mixin.
+    compileOnly(irisApi.output)
+
     // Cloth Config
     compileOnly("me.shedaniel.cloth:cloth-config:$clothConfigVersion") {
         exclude(group = "net.fabricmc.fabric-api")
     }
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 loom {
