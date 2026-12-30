@@ -25,8 +25,9 @@
     "accessor.GameRendererAccessor",
     "accessor.GuiGraphicsAccessor",
     "accessor.ModelPartFeatureRenderer$StorageAccessor",
-    "accessor.RenderTypeAccessor",
-    "accessor.RenderSetupAccessor"
+    "accessor.CompositeRenderTypeAccessor",
+    "accessor.CompositeStateAccessor",
+    "accessor.EmptyTextureStateShardAccessor"
   ],
   "server": [
   ],

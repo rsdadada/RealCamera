@@ -5,7 +5,7 @@ import com.xtracr.realcamera.config.binding.OffsetConfig;
 import com.xtracr.realcamera.config.binding.RenderConfig;
 import com.xtracr.realcamera.config.binding.TargetConfig;
 import com.xtracr.realcamera.config.binding.UVRectangle;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
@@ -13,17 +13,17 @@ import java.util.List;
  * Combines a path's data for editing and sharing; runtime solving uses TargetConfig only.
  */
 public record BindTarget(
-        Identifier id,
+        ResourceLocation id,
         TargetConfig targetConfig,
         RenderConfig renderConfig,
         OffsetConfig offsets,
         @Deprecated int priority
 ) {
-    public BindTarget(Identifier id, TargetConfig targetConfig, RenderConfig renderConfig, OffsetConfig offsets) {
+    public BindTarget(ResourceLocation id, TargetConfig targetConfig, RenderConfig renderConfig, OffsetConfig offsets) {
         this(id, targetConfig, renderConfig, offsets, defaultPriority(id));
     }
 
-    public static int defaultPriority(Identifier id) {
+    public static int defaultPriority(ResourceLocation id) {
         if (!id.getNamespace().equals(RealCamera.MOD_ID)) return 0;
         return switch (id.getPath()) {
             case "minecraft_head", "skin_head" -> 5;
@@ -32,7 +32,7 @@ public record BindTarget(
         };
     }
 
-    public static BindTarget blank(Identifier id) {
+    public static BindTarget blank(ResourceLocation id) {
         return new BindTarget(id, TargetConfig.EMPTY, new RenderConfig(), new OffsetConfig());
     }
 
@@ -57,6 +57,6 @@ public record BindTarget(
         render.setDisableConfigs(List.of(
                 new RenderConfig.DisableConfig("player_head", textureId, false, List.of(new UVRectangle(0, 0, 1.0f, 0.25f))),
                 new RenderConfig.DisableConfig("dragon_head", "minecraft:textures/entity/enderdragon/dragon.png", true, List.of())));
-        return new BindTarget(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, path), target, render, offsets);
+        return new BindTarget(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, path), target, render, offsets);
     }
 }

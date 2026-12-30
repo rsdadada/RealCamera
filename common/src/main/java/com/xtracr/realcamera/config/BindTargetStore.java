@@ -5,7 +5,7 @@ import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
 import com.xtracr.realcamera.config.binding.RenderConfig;
 import com.xtracr.realcamera.config.binding.TargetConfig;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -22,9 +22,9 @@ public final class BindTargetStore {
     private @Nullable List<BindTarget> ordered;
     private final Gson gson;
     private final Path directory;
-    private final Map<Identifier, BindTarget> targets = new LinkedHashMap<>();
+    private final Map<ResourceLocation, BindTarget> targets = new LinkedHashMap<>();
     /** Content last written for each target, so that {@link #save()} only touches files that changed. */
-    private final Map<Identifier, String> persisted = new HashMap<>();
+    private final Map<ResourceLocation, String> persisted = new HashMap<>();
 
     public BindTargetStore(Gson gson, Path directory) {
         this.gson = gson;
@@ -84,7 +84,7 @@ public final class BindTargetStore {
             if (write(path, content)) persisted.put(target.id(), content);
             else success = false;
         }
-        for (Identifier id : List.copyOf(persisted.keySet())) {
+        for (ResourceLocation id : List.copyOf(persisted.keySet())) {
             if (targets.containsKey(id)) continue;
             Path path = pathOf(id);
             if (path != null) delete(path);
@@ -93,11 +93,11 @@ public final class BindTargetStore {
         return success;
     }
 
-    public @Nullable BindTarget find(Identifier id) {
+    public @Nullable BindTarget find(ResourceLocation id) {
         return targets.get(id);
     }
 
-    public BindTarget get(Identifier id) {
+    public BindTarget get(ResourceLocation id) {
         BindTarget target = targets.get(id);
         if (target == null) {
             target = emptyTarget(id);
@@ -106,11 +106,11 @@ public final class BindTargetStore {
         return target;
     }
 
-    public OffsetConfig offsets(Identifier id) {
+    public OffsetConfig offsets(ResourceLocation id) {
         return get(id).offsets();
     }
 
-    public RenderConfig renderConfig(Identifier id) {
+    public RenderConfig renderConfig(ResourceLocation id) {
         return get(id).renderConfig();
     }
 
@@ -146,13 +146,13 @@ public final class BindTargetStore {
         }
     }
 
-    public boolean remove(Identifier id) {
+    public boolean remove(ResourceLocation id) {
         ordered = null;
         return targets.remove(id) != null;
     }
 
     private void loadFile(Path path) {
-        Identifier id = idOf(path);
+        ResourceLocation id = idOf(path);
         if (id == null) {
             RealCamera.LOGGER.warn("Skipping binding target file with an unsupported name: {}", path);
             return;
@@ -177,7 +177,7 @@ public final class BindTargetStore {
     }
 
     /** Each part must have a unique, portable representation on disk. */
-    public static boolean canPersist(Identifier id) {
+    public static boolean canPersist(ResourceLocation id) {
         if (!validSegment(id.getNamespace())) return false;
         for (String segment : id.getPath().split("/", -1)) {
             if (!validSegment(segment)) return false;
@@ -190,12 +190,12 @@ public final class BindTargetStore {
                 && !DEVICE.matcher(segment).matches();
     }
 
-    private @Nullable Path pathOf(Identifier id) {
+    private @Nullable Path pathOf(ResourceLocation id) {
         if (!canPersist(id)) return null;
         return directory.resolve(id.getNamespace()).resolve(id.getPath() + EXTENSION);
     }
 
-    private @Nullable Identifier idOf(Path path) {
+    private @Nullable ResourceLocation idOf(Path path) {
         Path relative = directory.relativize(path);
         int count = relative.getNameCount();
         if (count < 2) return null;
@@ -207,7 +207,7 @@ public final class BindTargetStore {
             builder.append(i == count - 1 ? name.substring(0, name.length() - EXTENSION.length()) : name);
         }
         String targetPath = builder.toString();
-        Identifier id = Identifier.tryParse(namespace + ":" + targetPath);
+        ResourceLocation id = ResourceLocation.tryParse(namespace + ":" + targetPath);
         if (id == null || !id.getNamespace().equals(namespace) || !id.getPath().equals(targetPath)) return null;
         return id;
     }
@@ -237,7 +237,7 @@ public final class BindTargetStore {
         }
     }
 
-    private static BindTarget emptyTarget(Identifier id) {
+    private static BindTarget emptyTarget(ResourceLocation id) {
         return new BindTarget(id, TargetConfig.EMPTY, new RenderConfig(), new OffsetConfig(), BindTarget.defaultPriority(id));
     }
 
@@ -255,7 +255,7 @@ public final class BindTargetStore {
             return new TargetFile(target.targetConfig(), target.offsets(), target.renderConfig(), target.priority());
         }
 
-        private BindTarget toBindTarget(Identifier id) {
+        private BindTarget toBindTarget(ResourceLocation id) {
             offsets.clamp();
             return new BindTarget(id, target, render, offsets, priority);
         }

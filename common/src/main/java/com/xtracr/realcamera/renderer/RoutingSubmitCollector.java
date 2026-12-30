@@ -9,9 +9,10 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.HitboxesRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -39,6 +40,11 @@ public final class RoutingSubmitCollector implements SubmitNodeCollector {
     @Override
     public @NonNull OrderedSubmitNodeCollector order(int order) {
         return new RoutingOrderedCollector(order);
+    }
+
+    @Override
+    public void submitHitbox(@NonNull PoseStack poseStack, @NonNull EntityRenderState state, @NonNull HitboxesRenderState hitboxes) {
+        defaultCollector.submitHitbox(poseStack, state, hitboxes);
     }
 
     @Override
@@ -113,6 +119,11 @@ public final class RoutingSubmitCollector implements SubmitNodeCollector {
         RoutingOrderedCollector(int order) {
             this.defaultDelegate = defaultCollector.order(order);
             this.modelDelegate = modelCollector.order(order);
+        }
+
+        @Override
+        public void submitHitbox(@NonNull PoseStack poseStack, @NonNull EntityRenderState state, @NonNull HitboxesRenderState hitboxes) {
+            defaultDelegate.submitHitbox(poseStack, state, hitboxes);
         }
 
         @Override

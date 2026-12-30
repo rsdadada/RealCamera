@@ -4,7 +4,7 @@ import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.binding.TargetConfig;
 import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +55,7 @@ public final class BindingContext {
     }
 
     public BindingResult result(String path, ReferenceFrame frame) {
-        return new BindingResult(Identifier.fromNamespaceAndPath(namespace, path), frame);
+        return new BindingResult(ResourceLocation.fromNamespaceAndPath(namespace, path), frame);
     }
 
     public record Target(String path, TargetConfig config) {

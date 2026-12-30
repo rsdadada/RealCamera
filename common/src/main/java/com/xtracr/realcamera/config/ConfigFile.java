@@ -7,7 +7,7 @@ import com.google.gson.stream.JsonWriter;
 import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.config.codec.ConfigFileMigrator;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 import java.io.BufferedReader;
@@ -22,7 +22,7 @@ public final class ConfigFile {
     private static final String FILE_NAME = RealCamera.MOD_ID + ".json";
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
-            .registerTypeAdapter(Identifier.class, new IdentifierTypeAdapter().nullSafe())
+            .registerTypeAdapter(ResourceLocation.class, new IdentifierTypeAdapter().nullSafe())
             .create();
     private static final Supplier<Path> configDirectory = Suppliers.memoize(ConfigFile::getConfigDirectory);
     private static final Supplier<BindTargetStore> bindTargetStore = Suppliers.memoize(
@@ -88,15 +88,15 @@ public final class ConfigFile {
         return configDir.toPath();
     }
 
-    private static class IdentifierTypeAdapter extends TypeAdapter<Identifier> {
+    private static class IdentifierTypeAdapter extends TypeAdapter<ResourceLocation> {
         @Override
-        public void write(JsonWriter out, Identifier value) throws IOException {
+        public void write(JsonWriter out, ResourceLocation value) throws IOException {
             out.value(value.toString());
         }
 
         @Override
-        public Identifier read(JsonReader in) throws IOException {
-            return Identifier.parse(in.nextString());
+        public ResourceLocation read(JsonReader in) throws IOException {
+            return ResourceLocation.parse(in.nextString());
         }
     }
 }

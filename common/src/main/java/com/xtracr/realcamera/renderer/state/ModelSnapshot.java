@@ -1,7 +1,7 @@
 package com.xtracr.realcamera.renderer.state;
 
 import com.xtracr.realcamera.renderer.IdentifiedGeometry;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Arrays;

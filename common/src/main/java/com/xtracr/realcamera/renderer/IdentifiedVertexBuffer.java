@@ -5,7 +5,7 @@ import com.xtracr.realcamera.renderer.state.ModelSnapshot;
 import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
 import com.xtracr.realcamera.util.RenderTypeCache;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 
 public final class IdentifiedVertexBuffer extends BuiltIterableBuffer {
     IdentifiedVertexBuffer(RenderType renderType, String textureId, MeshData meshData) {

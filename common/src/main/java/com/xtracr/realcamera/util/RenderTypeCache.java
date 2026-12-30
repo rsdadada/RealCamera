@@ -3,17 +3,16 @@ package com.xtracr.realcamera.util;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
-import com.xtracr.realcamera.mixin.accessor.RenderSetupAccessor;
-import com.xtracr.realcamera.mixin.accessor.RenderTypeAccessor;
+import com.xtracr.realcamera.mixin.accessor.CompositeRenderTypeAccessor;
+import com.xtracr.realcamera.mixin.accessor.CompositeStateAccessor;
+import com.xtracr.realcamera.mixin.accessor.EmptyTextureStateShardAccessor;
 import com.xtracr.realcamera.renderer.state.VertexData.UV;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public final class RenderTypeCache {
@@ -41,10 +40,12 @@ public final class RenderTypeCache {
     private static class TextureIdCacheLoader extends CacheLoader<RenderType, String> {
         @Override
         public @NonNull String load(@NonNull RenderType renderType) {
-            RenderSetup renderSetup = ((RenderTypeAccessor) renderType).getState();
-            Map<String, RenderSetup.TextureBinding> textureBindings = ((RenderSetupAccessor) (Object) renderSetup).realcamera$getTextures();
-            RenderSetup.TextureBinding sampler0 = textureBindings.get("Sampler0");
-            if (sampler0 != null) return sampler0.location().toString();
+            if (renderType instanceof CompositeRenderTypeAccessor accessor) {
+                var state = (CompositeStateAccessor) (Object) accessor.realcamera$getState();
+                var texture = (EmptyTextureStateShardAccessor) state.getTextureState();
+                var id = texture.invokeCutoutTexture();
+                if (id.isPresent()) return id.get().toString();
+            }
             return renderType.toString();
         }
     }

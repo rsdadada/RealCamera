@@ -5,14 +5,14 @@ import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.gui.ModelViewScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public final class KeyMappings {
-    public static final KeyMapping.Category GENERAL = new KeyMapping.Category(Identifier.fromNamespaceAndPath(RealCamera.FULL_ID, "general"));
+    public static final KeyMapping.Category GENERAL = new KeyMapping.Category(ResourceLocation.fromNamespaceAndPath(RealCamera.FULL_ID, "general"));
     public static final KeyMapping MODEL_VIEW_SCREEN;
     private static final Map<KeyMapping, Consumer<Minecraft>> KEY_MAPPINGS = new HashMap<>();
 

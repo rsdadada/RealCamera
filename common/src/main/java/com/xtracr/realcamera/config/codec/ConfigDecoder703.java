@@ -8,7 +8,7 @@ import com.xtracr.realcamera.config.binding.RenderConfig;
 import com.xtracr.realcamera.config.binding.TargetConfig;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
@@ -27,9 +27,9 @@ public final class ConfigDecoder703 {
         return new BindTarget(id, id.getNamespace().equals("legacy") ? TargetConfig.EMPTY : target, render, offsets, priority);
     }
 
-    public static Identifier legacyId(String name) {
-        if ("LEGACY_MODE".equals(name)) return Identifier.fromNamespaceAndPath("legacy", "head");
-        Identifier id = Identifier.tryParse(RealCamera.MOD_ID + ":" + name);
+    public static ResourceLocation legacyId(String name) {
+        if ("LEGACY_MODE".equals(name)) return ResourceLocation.fromNamespaceAndPath("legacy", "head");
+        ResourceLocation id = ResourceLocation.tryParse(RealCamera.MOD_ID + ":" + name);
         // Reserve the encoded prefix so a literal old name cannot collide with an encoded one.
         if (id != null && !name.startsWith("imported_") && BindTargetStore.canPersist(id)) return id;
         String hex = HexFormat.of().formatHex(name.getBytes(StandardCharsets.UTF_8));
@@ -38,6 +38,6 @@ public final class ConfigDecoder703 {
             if (i > 0) path.append('/');
             path.append(hex, i, Math.min(i + 220, hex.length()));
         }
-        return Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, path.toString());
+        return ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, path.toString());
     }
 }

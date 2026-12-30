@@ -4,21 +4,21 @@ import com.mojang.serialization.DataResult;
 import com.xtracr.realcamera.config.BindTarget;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import it.unimi.dsi.fastutil.shorts.Short2ReferenceMap;
 import net.minecraft.network.codec.StreamDecoder;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
+import java.util.Map;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 public final class CodecDispatcher {
     static final short CURRENT_VERSION = 710;
-    static final Short2ReferenceMap<StreamDecoder<ByteBuf, BindTarget>> CODECS = Short2ReferenceMap.ofEntries(
-            Short2ReferenceMap.entry((short) 703, ConfigDecoder703::decode),
-            Short2ReferenceMap.entry(CURRENT_VERSION, ConfigCodec.CODEC)
+    static final Map<Short, StreamDecoder<ByteBuf, BindTarget>> CODECS = Map.ofEntries(
+            Map.entry((short) 703, ConfigDecoder703::decode),
+            Map.entry(CURRENT_VERSION, ConfigCodec.CODEC)
     );
 
     public static BindTarget readWithVersion(ByteBuf buffer) {

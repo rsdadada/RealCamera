@@ -1,6 +1,6 @@
 package com.xtracr.realcamera.renderer;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 
 public interface IdentifiedGeometry extends VertexGeometry {
     RenderType renderType();

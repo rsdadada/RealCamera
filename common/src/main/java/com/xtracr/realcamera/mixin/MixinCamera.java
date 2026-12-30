@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -35,7 +35,7 @@ public abstract class MixinCamera {
     private static final Vector3f LEFT = new Vector3f(-1.0F, 0.0F, 0.0F);
     @Shadow
     @Nullable
-    private Level level;
+    private BlockGetter level;
     @Shadow
     @Nullable
     private Entity entity;
@@ -59,7 +59,7 @@ public abstract class MixinCamera {
     private Quaternionf rotation;
 
     @Inject(method = "setup", at = @At("RETURN"))
-    private void realcamera$setupCamera(Level level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
+    private void realcamera$setupCamera(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
         if (!RealCameraCore.isActive()) return;
         ModConfig config = ConfigFile.config();
         Vec3 startVec = position;

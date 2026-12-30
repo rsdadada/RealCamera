@@ -9,7 +9,7 @@ import com.xtracr.realcamera.config.BindTargetStore;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
 import com.xtracr.realcamera.config.binding.RenderConfig;
 import com.xtracr.realcamera.config.binding.TargetConfig;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ public final class ConfigFileMigrator {
                 if (!element.isJsonObject()) continue;
                 JsonObject old = element.getAsJsonObject();
                 if (!old.has("name") || old.get("name").isJsonNull()) continue;
-                Identifier id = ConfigDecoder703.legacyId(old.get("name").getAsString());
+                ResourceLocation id = ConfigDecoder703.legacyId(old.get("name").getAsString());
                 targets.add(new BindTarget(id, readTargetConfig(old, id, gson),
                         readRenderConfig(old, gson), readOffsets(old, gson), readPriority(old, id)));
             }
@@ -54,7 +54,7 @@ public final class ConfigFileMigrator {
         return targets;
     }
 
-    private static TargetConfig readTargetConfig(JsonObject old, Identifier id, Gson gson) {
+    private static TargetConfig readTargetConfig(JsonObject old, ResourceLocation id, Gson gson) {
         if (id.getNamespace().equals("legacy")) return TargetConfig.EMPTY;
         if (!old.has("targetConfig") || !old.get("targetConfig").isJsonObject()) return TargetConfig.EMPTY;
         if (!old.has("textureId") || old.get("textureId").isJsonNull()) return TargetConfig.EMPTY;
@@ -83,7 +83,7 @@ public final class ConfigFileMigrator {
         return config == null ? new RenderConfig() : config;
     }
 
-    private static int readPriority(JsonObject old, Identifier id) {
+    private static int readPriority(JsonObject old, ResourceLocation id) {
         return old.has("priority") && !old.get("priority").isJsonNull()
                 ? old.get("priority").getAsInt() : BindTarget.defaultPriority(id);
     }

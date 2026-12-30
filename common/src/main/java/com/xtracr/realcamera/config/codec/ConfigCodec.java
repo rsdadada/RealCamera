@@ -8,7 +8,7 @@ import com.xtracr.realcamera.config.binding.UVRectangle;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
@@ -62,7 +62,7 @@ public final class ConfigCodec {
             DISABLE_CONFIGS, RenderConfig::disableConfigs,
             RenderConfig::new);
     static final StreamCodec<ByteBuf, BindTarget> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8.map(Identifier::parse, Identifier::toString), BindTarget::id,
+            ByteBufCodecs.STRING_UTF8.map(ResourceLocation::parse, ResourceLocation::toString), BindTarget::id,
             TARGET_CONFIG_CODEC, BindTarget::targetConfig,
             RENDER_CONFIG_CODEC, BindTarget::renderConfig,
             OFFSET_CONFIG_CODEC, BindTarget::offsets,
