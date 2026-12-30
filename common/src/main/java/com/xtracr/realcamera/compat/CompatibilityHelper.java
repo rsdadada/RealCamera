@@ -2,6 +2,7 @@ package com.xtracr.realcamera.compat;
 
 import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.RealCameraCore;
+import com.xtracr.realcamera.api.RealCameraAPI;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.mixin.accessor.CameraAccessor;
 import net.minecraft.client.Camera;
@@ -15,6 +16,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.function.BooleanSupplier;
 
 public class CompatibilityHelper {
     private static PlatformHelper platformHelper;
@@ -39,6 +41,15 @@ public class CompatibilityHelper {
             api.getMethod("registerPlayerHandler", Object.class).invoke(null, MethodHandleProxies.asInterfaceInstance(handler, isRendering));
         } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
             RealCamera.LOGGER.warn("Unable to register the First-person Model activation handler", e);
+        }
+        if (isModLoaded("cpm")) try {
+            // CPM already detects the visible body. Use the same pose when sampling the camera target.
+            Class<?> profile = Class.forName("com.tom.cpm.client.PlayerProfile");
+            profile.getMethod("addInFirstPerson", BooleanSupplier.class).invoke(null, (BooleanSupplier) RealCameraAPI::isRenderInCompute);
+        } catch (NoSuchMethodException ignored) {
+            // Older CPM versions do not support first-person pose providers.
+        } catch (ReflectiveOperationException | LinkageError e) {
+            RealCamera.LOGGER.warn("Unable to register the CPM first-person pose provider", e);
         }
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
