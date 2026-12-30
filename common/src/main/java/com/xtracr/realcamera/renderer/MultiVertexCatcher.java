@@ -9,36 +9,32 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.SortedMap;
-import java.util.function.Consumer;
 
 public interface MultiVertexCatcher extends MultiBufferSource {
-    static MultiVertexCatcher defaultImpl() {
-        return MeshCatcher.INSTANCE;
-    }
-
     static MultiVertexCatcher create() {
         return new MeshCatcher();
     }
 
     void clear();
 
-    void forEachBuffer(Consumer<BuiltIterableBuffer> consumer);
+    Iterable<IdentifiedVertexBuffer> collectBuffers();
 
-    default void endCatching(Consumer<BuiltIterableBuffer> consumer) {
-        try {
-            forEachBuffer(consumer);
-        } finally {
-            clear();
+    /** Only Real Camera owns these builders. Leave other consumers on YSM's normal GPU path. */
+    final class CaptureBuilder extends BufferBuilder {
+        private CaptureBuilder(int size) {
+            super(size);
         }
     }
 
     class MeshCatcher extends MultiBufferSource.BufferSource implements MultiVertexCatcher {
-        private static final MeshCatcher INSTANCE = new MeshCatcher();
         protected final SortedMap<RenderType, BufferBuilder> startedBuilders = new Object2ObjectLinkedOpenHashMap<>();
         private final SortedMap<RenderType, BufferBuilderPool> bufferPools = new Object2ObjectLinkedOpenHashMap<>();
-        private final SortedMap<RenderedBuffer, RenderType> caughtMeshes = new Object2ObjectLinkedOpenHashMap<>();
+        private final List<RenderedBuffer> caughtMeshes = new ArrayList<>();
+        private final List<IdentifiedVertexBuffer> buffers = new ArrayList<>();
 
         protected MeshCatcher() {
             super(new BufferBuilder(0), ImmutableMap.of());
@@ -50,41 +46,36 @@ public interface MultiVertexCatcher extends MultiBufferSource {
             if (bufferBuilder != null) {
                 endBatch(renderType, bufferBuilder);
             }
-            bufferBuilder = getBuilderRaw(renderType);
+            bufferBuilder = acquireBuilder(renderType);
             startedBuilders.put(renderType, bufferBuilder);
             bufferBuilder.begin(renderType.mode(), renderType.format());
             return bufferBuilder;
         }
 
-        @Override
-        protected @NotNull BufferBuilder getBuilderRaw(RenderType renderType) {
+        private @NotNull BufferBuilder acquireBuilder(RenderType renderType) {
             return bufferPools.computeIfAbsent(renderType, type -> new BufferBuilderPool(type.bufferSize())).getBuffer();
         }
 
         @Override
         public void clear() {
             startedBuilders.clear();
-            for (RenderedBuffer meshData : caughtMeshes.keySet()) {
+            for (RenderedBuffer meshData : caughtMeshes) {
                 meshData.release();
             }
             caughtMeshes.clear();
+            buffers.clear();
             bufferPools.values().forEach(BufferBuilderPool::release);
         }
 
         @Override
-        public void forEachBuffer(Consumer<BuiltIterableBuffer> consumer) {
+        public Iterable<IdentifiedVertexBuffer> collectBuffers() {
             endBatch();
-            int meshOrdinal = 0;
-            for (var entry : caughtMeshes.entrySet()) {
-                RenderedBuffer meshData = entry.getKey();
-                RenderType renderType = entry.getValue();
-                consumer.accept(BuiltIterableBuffer.buildFrom(renderType, meshData, meshOrdinal++));
-            }
+            return buffers;
         }
 
         @Override
         public void endBatch() {
-            for(RenderType renderType : bufferPools.keySet()) {
+            for (RenderType renderType : bufferPools.keySet()) {
                 endBatch(renderType);
             }
         }
@@ -99,7 +90,8 @@ public interface MultiVertexCatcher extends MultiBufferSource {
 
         protected void endBatch(RenderType renderType, BufferBuilder bufferBuilder) {
             RenderedBuffer meshData = bufferBuilder.end();
-            caughtMeshes.put(meshData, renderType);
+            caughtMeshes.add(meshData);
+            buffers.add(new IdentifiedVertexBuffer(renderType, meshData, buffers.size()));
         }
 
         private static class BufferBuilderPool {
@@ -117,7 +109,7 @@ public interface MultiVertexCatcher extends MultiBufferSource {
                     bufferBuilder = pool[next++];
                 } else {
                     pool = Arrays.copyOf(pool, pool.length + 1);
-                    pool[next++] = bufferBuilder = new BufferBuilder(bufferSize);
+                    pool[next++] = bufferBuilder = new CaptureBuilder(bufferSize);
                 }
                 return bufferBuilder;
             }

@@ -1,47 +1,61 @@
 package com.xtracr.realcamera.gui;
 
+import com.google.common.collect.ImmutableSet;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.xtracr.realcamera.api.BindResult;
-import com.xtracr.realcamera.config.BindTarget;
-import com.xtracr.realcamera.config.BindTarget.TargetConfig;
-import com.xtracr.realcamera.config.DisableConfig;
-import com.xtracr.realcamera.renderer.BuiltIterableBuffer;
+import com.xtracr.realcamera.config.binding.OffsetConfig;
+import com.xtracr.realcamera.config.binding.RenderConfig;
+import com.xtracr.realcamera.config.binding.TargetConfig;
 import com.xtracr.realcamera.renderer.MultiVertexCatcher;
-import com.xtracr.realcamera.renderer.state.BuiltModelRecord;
+import com.xtracr.realcamera.renderer.state.ModelSnapshot;
+import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
+import com.xtracr.realcamera.util.LookupContext;
+import com.xtracr.realcamera.util.ReferenceFrame;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-public class ModelAnalyser {
-    private static final Set<RenderType> UNFOCUSABLE_RENDER_TYPES = Set.of(RenderType.armorEntityGlint(), RenderType.glintTranslucent(), RenderType.glint(), RenderType.entityGlint(), RenderType.entityGlintDirect());
-    private static final int planeArgb = 0x6F3333CC, forwardArgb = 0xFF00CC00, upwardArgb = 0xFFCC0000, leftArgb = 0xFF0000CC, focusedArgb = 0x4FFFFFFF;
-    private static final int z1 = 210, z2 = z1 + 10;
-    private final List<VertexData[]> focusedPolyhedron = new ArrayList<>();
-    public final PoseStack modelPose = new PoseStack(), texturePose = new PoseStack();
-    private final List<BuiltModelRecord> modelRecords = new ArrayList<>(), textureRecords = new ArrayList<>();
-    private VertexData[][] targetPrimitives = new VertexData[3][];
-    private BindResult bindResult = BindResult.EMPTY;
-    private BindTarget target = BindTarget.EMPTY;
+public final class ModelAnalyser {
+    private static final MultiVertexCatcher vertexCatcher = MultiVertexCatcher.create();
+    private static final Set<RenderType> UNFOCUSABLE_RENDER_TYPES = ImmutableSet.of(RenderType.armorEntityGlint(), RenderType.glintTranslucent(), RenderType.glint(), RenderType.entityGlint());
+    private static final int PLANE_ARGB = 0x6F3333CC, FORWARD_ARGB = 0xFF00CC00, UPWARD_ARGB = 0xFFCC0000, LEFT_ARGB = 0xFF0000CC, FOCUSED_ARGB = 0x4FFFFFFF;
+    private static final int Z_QUAD = GUIHelper.MODEL_MAX_Z + 10, Z_LINE = Z_QUAD + 10;
+    private final List<Primitive> focusedPolyhedron = new ArrayList<>();
+    private @Nullable LookupContext targetLookup;
+    private @Nullable ReferenceFrame cameraFrame;
     @Nullable
-    private BuiltModelRecord focusedRecord, currentRecord;
-    private double modelScale;
+    private ModelSnapshot focusedRecord;
+
+    public static void applyDisableConfigs(List<ModelSnapshot> modelRecords, RenderConfig renderConfig, String textureId) {
+        for (int i = 0; i < modelRecords.size(); i++) {
+            ModelSnapshot record = modelRecords.get(i);
+            List<Primitive> primitives = new ArrayList<>();
+            if (record.containsTextureId(textureId)) {
+                RenderConfig.DisableCache disables = renderConfig.disableCache(record.textureId());
+                if (!disables.disableAll()) for (var primitive : record.primitives()) {
+                    for (var vertex : primitive) {
+                        if (disables.disable(vertex.u(), vertex.v())) continue;
+                        primitives.add(primitive);
+                        break;
+                    }
+                }
+            }
+            modelRecords.set(i, new ModelSnapshot(record.renderType(), record.textureId(), record.vertexArray(), primitives.toArray(new Primitive[0])));
+        }
+    }
 
     private static long quantizedKey(VertexData vertex) {
         int x = Math.round(vertex.x() * 1e5f);
@@ -50,66 +64,19 @@ public class ModelAnalyser {
         return ((long) x & 0x1FFFFF) | (((long) y & 0x1FFFFF) << 21) | (((long) z & 0x1FFFFF) << 42);
     }
 
-    public void initialize(BindTarget target, int modelScale) {
-        this.target = target;
-        this.modelScale = modelScale;
-        modelRecords.clear();
-        textureRecords.clear();
-        focusedPolyhedron.clear();
-        modelPose.setIdentity();
-        texturePose.setIdentity();
-        targetPrimitives[0] = targetPrimitives[1] = targetPrimitives[2] = null;
-        bindResult = BindResult.EMPTY;
-        focusedRecord = currentRecord = null;
-        target.offsets().setScale(target.offsets().getScale() * modelScale);
+    public Primitive[] getFocusedPolyhedron() {
+        return focusedPolyhedron.toArray(new Primitive[0]);
     }
 
     public String getFocusedTextureId() {
         return focusedRecord == null ? null : focusedRecord.textureId();
     }
 
-    public VertexData[][] getFocusedPolyhedron() {
-        return focusedPolyhedron.toArray(new VertexData[0][]);
-    }
-
-    public void applyDisableConfigs(String textureId, Set<String> hiddenNames) {
-        for (BuiltModelRecord record : modelRecords) {
-            if (!record.containsTextureId(textureId)) continue;
-            textureRecords.add(record);
-        }
-        for (int i = 0; i < modelRecords.size(); i++) {
-            BuiltModelRecord record = modelRecords.get(i);
-            List<VertexData[]> primitives = new ArrayList<>();
-            DisableConfig[] disableConfigs = target.filteredDisableConfigs(config -> record.containsTextureId(config.textureId()) && hiddenNames.contains(config.name()));
-            boolean disableAll = !record.containsTextureId(textureId);
-            for (DisableConfig config : disableConfigs) {
-                if (config.disableAll()) {
-                    disableAll = true;
-                    break;
-                }
-            }
-            if (!disableAll) for (VertexData[] primitive : record.primitives()) {
-                primitiveFor:
-                for (VertexData vertex : primitive) {
-                    for (DisableConfig config : disableConfigs) {
-                        if (config.disable(vertex)) continue primitiveFor;
-                    }
-                    primitives.add(primitive);
-                    break;
-                }
-            }
-            modelRecords.set(i, new BuiltModelRecord(record.renderType(), record.textureId(), record.vertices(), primitives.toArray(new VertexData[0][])));
-        }
-    }
-
-    public void computeFocusedOnTexture(int mouseX, int mouseY) {
+    public void computeFocusedOnTexture(List<ModelSnapshot> textureRecords, float mouseU, float mouseV) {
         if (focusedRecord != null && !focusedPolyhedron.isEmpty()) return;
-        Vector3f newMousePosition = new Vector3f(mouseX, mouseY, 0)
-                .mulPosition(texturePose.last().pose().invert(new Matrix4f()));
-        float newMouseX = newMousePosition.x(), newMouseY = newMousePosition.y();
-        for (BuiltModelRecord record : textureRecords) {
-            for (VertexData[] primitive : record.primitives()) {
-                if (VertexData.containsUV(primitive, newMouseX, newMouseY)) {
+        for (var record : textureRecords) {
+            for (var primitive : record.primitives()) {
+                if (primitive.containsUV(mouseU, mouseV)) {
                     focusedRecord = record;
                     focusedPolyhedron.add(primitive);
                     break;
@@ -118,15 +85,15 @@ public class ModelAnalyser {
         }
     }
 
-    public void computeFocusedOnModel(int mouseX, int mouseY, int layers) {
+    public void computeFocusedOnModel(List<ModelSnapshot> modelRecords, int mouseX, int mouseY, int layers) {
         if (focusedRecord != null && !focusedPolyhedron.isEmpty()) return;
         List<ZEntry> sortByZ = new ArrayList<>();
-        for (BuiltModelRecord record : modelRecords) {
+        for (var record : modelRecords) {
             if (UNFOCUSABLE_RENDER_TYPES.contains(record.renderType())) continue;
-            VertexData[][] primitives = record.primitives();
-            for (VertexData[] primitive : primitives) {
-                if (!VertexData.containsXY(primitive, mouseX, mouseY)) continue;
-                VertexData vertex = primitive[0];
+            Iterable<Primitive> primitives = record.primitives();
+            for (var primitive : primitives) {
+                if (!primitive.containsXY(mouseX, mouseY)) continue;
+                VertexData vertex = primitive.vertex(0);
                 float deltaZ = vertex.normalZ() == 0 ? 0 : (vertex.normalX() * (mouseX - vertex.x()) + vertex.normalY() * (mouseY - vertex.y())) / vertex.normalZ();
                 sortByZ.add(new ZEntry(record, primitive, vertex.z() - deltaZ));
             }
@@ -138,16 +105,16 @@ public class ModelAnalyser {
         focusedPolyhedron.add(result.primitive());
     }
 
-    public void computeFocusedOnModel(int minX, int minY, int maxX, int maxY) {
+    public void computeFocusedOnModel(List<ModelSnapshot> modelRecords, int minX, int minY, int maxX, int maxY) {
         if (focusedRecord != null && !focusedPolyhedron.isEmpty()) return;
         List<ZEntry> sortByZ = new ArrayList<>();
-        for (BuiltModelRecord record : modelRecords) {
+        for (var record : modelRecords) {
             if (UNFOCUSABLE_RENDER_TYPES.contains(record.renderType())) continue;
-            VertexData[][] primitives = record.primitives();
+            Iterable<Primitive> primitives = record.primitives();
             primitiveFor:
-            for (VertexData[] primitive : primitives) {
-                float maxZ = primitive[0].z();
-                for (VertexData vertex : primitive) {
+            for (var primitive : primitives) {
+                float maxZ = primitive.vertex(0).z();
+                for (var vertex : primitive) {
                     int x = (int) vertex.x(), y = (int) vertex.y();
                     if (x < minX || y < minY || x > maxX || y > maxY) continue primitiveFor;
                     if (vertex.z() > maxZ) maxZ = vertex.z();
@@ -159,16 +126,16 @@ public class ModelAnalyser {
         sortByZ.sort(Comparator.comparingDouble(ZEntry::z).reversed());
         focusedRecord = sortByZ.get(0).record();
         while (!sortByZ.isEmpty()) {
-            VertexData[] first = sortByZ.get(0).primitive();
+            Primitive first = sortByZ.get(0).primitive();
             focusedPolyhedron.add(first);
             sortByZ.remove(0);
             sortByZ.removeIf(entry -> {
                 if (entry.record() != focusedRecord) return true;
-                VertexData[] primitive = entry.primitive();
+                Primitive primitive = entry.primitive();
                 primitiveFor:
-                for (VertexData vertex : primitive) {
-                    for (VertexData[] focused : focusedPolyhedron)
-                        if (VertexData.containsXY(focused, vertex.x(), vertex.y())) continue primitiveFor;
+                for (var vertex : primitive) {
+                    for (var focused : focusedPolyhedron)
+                        if (focused.containsXY(vertex.x(), vertex.y())) continue primitiveFor;
                     return false;
                 }
                 return true;
@@ -178,8 +145,8 @@ public class ModelAnalyser {
 
     public void computeFocusedPolyhedron() {
         if (focusedRecord == null || focusedPolyhedron.isEmpty()) return;
-        VertexData[][] primitives = focusedRecord.primitives();
-        VertexData[] focused = focusedPolyhedron.get(0);
+        Primitive[] primitives = focusedRecord.primitiveArray();
+        Primitive focused = focusedPolyhedron.get(0);
         int focusedIndex = -1;
         for (int i = 0; i < primitives.length; i++) {
             if (focused == primitives[i]) {
@@ -189,7 +156,7 @@ public class ModelAnalyser {
         }
         if (focusedIndex == -1) return;
         LongOpenHashSet vertexSet = new LongOpenHashSet();
-        for (VertexData vertex : focused) vertexSet.add(quantizedKey(vertex));
+        for (var vertex : focused) vertexSet.add(quantizedKey(vertex));
         boolean[] visited = new boolean[primitives.length];
         visited[focusedIndex] = true;
         boolean added;
@@ -197,151 +164,90 @@ public class ModelAnalyser {
             added = false;
             for (int i = 0; i < primitives.length; i++) {
                 if (visited[i]) continue;
-                for (VertexData vertex : primitives[i]) {
+                for (var vertex : primitives[i]) {
                     if (!vertexSet.contains(quantizedKey(vertex))) continue;
                     visited[i] = true;
-                    for (VertexData vertex2 : primitives[i]) vertexSet.add(quantizedKey(vertex2));
+                    for (var vertex2 : primitives[i]) vertexSet.add(quantizedKey(vertex2));
                     added = true;
                     break;
                 }
             }
         } while (added);
-        for (int i = focusedIndex + 1; i < primitives.length && visited[i]; i++) focusedPolyhedron.add(primitives[i]);
-        for (int i = focusedIndex - 1; i >= 0 && visited[i]; i--) focusedPolyhedron.add(primitives[i]);
+        for (int i = focusedIndex + 1; i < primitives.length && visited[i]; i++)
+            focusedPolyhedron.add(primitives[i]);
+        for (int i = focusedIndex - 1; i >= 0 && visited[i]; i--)
+            focusedPolyhedron.add(primitives[i]);
         focusedPolyhedron.add(focused);
     }
 
-    public void drawCameraDirections(GuiGraphics graphics) {
-        if (targetPrimitives[0] == null || targetPrimitives[1] == null || targetPrimitives[2] == null) return;
-        Vec3 start = bindResult.getPosition();
-        Matrix3f normal = bindResult.getRotation();
-        if (normal.m00() == 0 && normal.m11() == 0 && normal.m22() == 0) return;
-        GUIHelper.vector(graphics, start, new Vec3(normal.m20(), normal.m21(), normal.m22()).scale(modelScale / 3), z2, forwardArgb);
-        GUIHelper.vector(graphics, start, new Vec3(normal.m10(), normal.m11(), normal.m12()).scale(modelScale / 6), z2, upwardArgb);
-        GUIHelper.vector(graphics, start, new Vec3(normal.m00(), normal.m01(), normal.m02()).scale(modelScale / 6), z2, leftArgb);
+    public void drawCameraDirections(GuiGraphics graphics, double modelScale) {
+        if (cameraFrame == null) return;
+        Vec3 start = cameraFrame.origin();
+        GUIHelper.vector(graphics, start, cameraFrame.forward().scale(modelScale / 3), Z_LINE, FORWARD_ARGB);
+        GUIHelper.vector(graphics, start, cameraFrame.upward().scale(modelScale / 6), Z_LINE, UPWARD_ARGB);
+        // Reflection belongs to the viewport; the frame itself remains right-handed.
+        GUIHelper.vector(graphics, start, cameraFrame.left().scale(-modelScale / 6), Z_LINE, LEFT_ARGB);
     }
 
-    public void drawBindTarget(GuiGraphics graphics) {
-        if (currentRecord == null) return;
-        TargetConfig config = target.targetConfig();
-        if (targetPrimitives[0] != null) GUIHelper.triangleOrQuad(graphics, targetPrimitives[0], z1, planeArgb);
-        if (targetPrimitives[1] != null) GUIHelper.vector(graphics, VertexData.position(targetPrimitives[1], config.forwardU(), config.forwardV()), VertexData.normal(targetPrimitives[1]).scale(-modelScale / 2), z2, forwardArgb);
-        if (targetPrimitives[2] != null) GUIHelper.vector(graphics, VertexData.position(targetPrimitives[2], config.upwardU(), config.upwardV()), VertexData.normal(targetPrimitives[2]).scale(-modelScale / 2), z2, upwardArgb);
+    public void drawBindTarget(GuiGraphics graphics, TargetConfig config, double modelScale) {
+        if (config.isEmpty() || targetLookup == null) return;
+        Primitive position = targetLookup.positionPrimitive(), forward = targetLookup.forwardPrimitive(), upward = targetLookup.upwardPrimitive();
+        if (position != null)
+            GUIHelper.triangleOrQuad(graphics, position, Z_QUAD, PLANE_ARGB);
+        if (forward != null)
+            GUIHelper.vector(graphics, forward.positionAtUV(config.forwardU(), config.forwardV()), forward.faceNormal().scale(-modelScale / 2), Z_LINE, FORWARD_ARGB);
+        if (upward != null)
+            GUIHelper.vector(graphics, upward.positionAtUV(config.upwardU(), config.upwardV()), upward.faceNormal().scale(-modelScale / 2), Z_LINE, UPWARD_ARGB);
     }
 
     public void drawFocusedInModelArea(GuiGraphics graphics) {
         if (focusedPolyhedron.isEmpty() || focusedRecord == null) return;
-        VertexData[] focused = focusedPolyhedron.get(0);
-        VertexData[] reversed = new VertexData[focused.length];
-        for (int i = 0; i < focused.length; i++) reversed[i] = focused[focused.length - 1 - i];
-        GUIHelper.triangleOrQuad(graphics, reversed, z1, focusedArgb);
-        focusedPolyhedron.forEach(primitive -> GUIHelper.triangleOrQuad(graphics, primitive, z1, focusedArgb));
+        Primitive focused = focusedPolyhedron.get(0);
+        GUIHelper.triangleOrQuad(graphics, focused, Z_QUAD, FOCUSED_ARGB, true);
+        for (var primitive : focusedPolyhedron)
+            GUIHelper.triangleOrQuad(graphics, primitive, Z_QUAD, FOCUSED_ARGB);
     }
 
-    public void drawFocusedInTextureArea(GuiGraphics graphics) {
-        Matrix4f positionMatrix = texturePose.last().pose();
-        int length = 0;
-        VertexData[] transformed = new VertexData[0], reversed = new VertexData[0];
+    public void drawFocusedInTextureArea(GuiGraphics graphics, Matrix4fc texturePose) {
         Vector3f position = new Vector3f();
-        for (VertexData[] primitive : focusedPolyhedron) {
-            if (length != primitive.length) {
-                length = primitive.length;
-                transformed = new VertexData[length];
-                reversed = new VertexData[length];
-            }
-            for (int i = 0; i < length; i++) {
-                VertexData vertex = primitive[i];
-                position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
-                transformed[i] = reversed[length - 1 - i] = VertexData.immutable(position.x(), position.y(), 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
-            }
-            GUIHelper.triangleOrQuad(graphics, transformed, 0, focusedArgb);
-            GUIHelper.triangleOrQuad(graphics, reversed, 0, focusedArgb);
+        for (var primitive : focusedPolyhedron) {
+            Primitive transformed = primitive.mapVertices(vertex -> {
+                texturePose.transformPosition(vertex.u(), vertex.v(), 0, position);
+                return VertexData.immutable(position.x, position.y, 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
+            });
+            GUIHelper.triangleOrQuad(graphics, transformed, 0, FOCUSED_ARGB);
+            GUIHelper.triangleOrQuad(graphics, transformed, 0, FOCUSED_ARGB, true);
         }
     }
 
-    public void drawModel(GuiGraphics graphics, PoseStack poseStack) {
-        poseStack.pushPose();
-        poseStack.mulPoseMatrix(modelPose.last().pose().invert(new Matrix4f()));
-        float minEntityZ = 0f, maxEntityZ = 200f;
-        for (BuiltModelRecord record : modelRecords) {
-            for (VertexData vertex : record.vertices()) {
-                if (vertex.z() < minEntityZ) minEntityZ = vertex.z();
-                if (vertex.z() > maxEntityZ) maxEntityZ = vertex.z();
-            }
-        }
-        Matrix4f positionMatrix = new Matrix4f().mul(poseStack.last().pose()).scale(1, 1, 200 / (maxEntityZ - minEntityZ)).translate(0, 0, -minEntityZ);
-        Matrix3f normalMatrix = new Matrix3f(positionMatrix);
-        modelRecords.forEach(record -> {
-            VertexConsumer buffer = graphics.bufferSource().getBuffer(record.renderType());
-            if (!record.renderType().canConsolidateConsecutiveGeometry()) {
-                for (VertexData vertex : record.vertices()) vertex.render(buffer, positionMatrix, normalMatrix);
-                return;
-            }
-            for (VertexData[] primitive : record.primitives()) {
-                for (VertexData vertex : primitive) vertex.render(buffer, positionMatrix, normalMatrix);
-            }
-        });
-        poseStack.popPose();
-        graphics.flush();
-    }
-
-    public void drawTexture(GuiGraphics graphics, PoseStack poseStack) {
-        Matrix4f positionMatrix = poseStack.last().pose();
-        textureRecords.forEach(record -> {
-            VertexConsumer buffer = graphics.bufferSource().getBuffer(record.renderType());
-            Vector3f position = new Vector3f();
-            for (VertexData vertex : record.vertices()) {
-                position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
-                int argb = vertex.argb();
-                buffer.vertex(position.x(), position.y(), 0 ,
-                        (float) (argb >> 16 & 0xFF) / 255, (float) (argb >> 8 & 0xFF) / 255, (float) (argb & 0xFF) / 255, (float) (argb >> 24) / 255,
-                        vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
-            }
-        });
-        graphics.flush();
-    }
-
-    public void updateModel(Minecraft client, Entity entity, float deltaTick, PoseStack poseStack) {
-        Lighting.setupForEntityInInventory();
+    public List<ModelSnapshot> captureModel(Minecraft client, Entity entity, float partialTicks, PoseStack poseStack, TargetConfig config, OffsetConfig offsets) {
+        cameraFrame = null;
+        targetLookup = null;
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+        Lighting.setupForEntityInInventory();
         dispatcher.setRenderShadow(false);
-        MultiVertexCatcher catcher = MultiVertexCatcher.defaultImpl();
+        vertexCatcher.clear();
         try {
-            dispatcher.render(entity, 0, 0, 0, 0, deltaTick, poseStack, catcher, 0xF000f0);
-            catcher.forEachBuffer(this::computeBindResult);
+            dispatcher.render(entity, 0, 0, 0, 0, partialTicks, poseStack, vertexCatcher, 0xF000f0);
+            List<ModelSnapshot> records = new ArrayList<>();
+            for (var buffer : vertexCatcher.collectBuffers()) {
+                records.add(buffer.snapshot());
+                if (config.isEmpty() || !buffer.containsTextureId(config.textureId())) continue;
+                if (targetLookup == null) targetLookup = new LookupContext(config);
+                // Preserve the first partial match so its found primitives remain visible in the editor.
+                if (!targetLookup.isEmpty()) continue;
+                targetLookup.find(buffer, LookupContext.LookupMode.SCAN_ONLY);
+                ReferenceFrame frame = targetLookup.tryBuild(true);
+                if (frame != null) cameraFrame = offsets.applyTo(frame, true);
+            }
+            return records;
         } finally {
-            catcher.clear();
+            vertexCatcher.clear();
             dispatcher.setRenderShadow(true);
             Lighting.setupFor3DItems();
         }
     }
 
-    public void computeBindResult(BuiltIterableBuffer builtBuffer) {
-        VertexData[] vertices = builtBuffer.vertexBuffer().stream().map(VertexData::asImmutable).toArray(VertexData[]::new);
-        VertexFormat.Mode drawMode = builtBuffer.renderType().mode();
-        final int primitiveLength = drawMode.primitiveLength, primitiveStride = drawMode.primitiveStride;
-        final int primitiveCount = (vertices.length - primitiveLength) / primitiveStride + 1;
-        final boolean startWithFirst = drawMode == VertexFormat.Mode.TRIANGLE_FAN;
-        VertexData[][] primitives = new VertexData[primitiveCount][primitiveLength];
-        for (int i = 0, k = 0; i < primitiveCount; i++, k += primitiveStride) {
-            primitives[i][0] = vertices[startWithFirst ? 0 : k];
-            System.arraycopy(vertices, k + 1, primitives[i], 1, primitiveLength - 1);
-        }
-        BuiltModelRecord record = new BuiltModelRecord(builtBuffer.renderType(), builtBuffer.textureId(), vertices, primitives);
-        modelRecords.add(record);
-        if (!builtBuffer.textureId().contains(target.textureId()) || currentRecord != null) return;
-        BindResult result = new BindResult(target);
-        BindTarget.TargetConfig config = target.targetConfig();
-        VertexData.UV[] uvs = {new VertexData.UV(config.posU(), config.posV()), new VertexData.UV(config.forwardU(), config.forwardV()), new VertexData.UV(config.upwardU(), config.upwardV())};
-        targetPrimitives = builtBuffer.resolvePrimitives(uvs);
-        if (targetPrimitives[0] != null) result.setPosition(VertexData.position(targetPrimitives[0], config.posU(), config.posV()));
-        if (targetPrimitives[1] != null) result.setForward(VertexData.normal(targetPrimitives[1]).scale(-1));
-        if (targetPrimitives[2] != null) result.setUpward(VertexData.normal(targetPrimitives[2]).scale(-1));
-        if (result.weakAvailable()) {
-            currentRecord = record;
-            bindResult = result.computeCamera(true);
-        }
+    private record ZEntry(ModelSnapshot record, Primitive primitive, float z) {
     }
-
-    private record ZEntry(BuiltModelRecord record, VertexData[] primitive, float z) { }
 }

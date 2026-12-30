@@ -10,6 +10,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
+import java.lang.invoke.MethodHandleProxies;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -20,13 +23,23 @@ public class CompatibilityHelper {
     private static Field NEA_NEAnimationsLoader_playerTransformer;
     private static Field SBW_ClientEventHandler_zoomTime;
     private static Class<?> SBW_VehicleEntity;
-    private static Class<?> TACZ_IClientPlayerGunOperator;
-    private static Method TACZ_IClientPlayerGunOperator_fromLocalPlayer;
+    private static Method TACZ_fromLocalPlayer;
+    private static Method TACZ_getAimingProgress;
 
     public static void initialize(PlatformHelper platformHelper) {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
+        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
         if (isModLoaded("yes_steve_model") || isModLoaded("ysm")) YSMCompat.register();
+        if (isModLoaded("firstperson")) try {
+            // Only suppress the second body while Real Camera draws its own.
+            Class<?> api = Class.forName("dev.tr7zw.firstperson.api.FirstPersonAPI");
+            Class<?> handler = Class.forName("dev.tr7zw.firstperson.api.ActivationHandler");
+            var isRendering = MethodHandles.lookup().findStatic(RealCameraCore.class, "isRendering", MethodType.methodType(boolean.class));
+            api.getMethod("registerPlayerHandler", Object.class).invoke(null, MethodHandleProxies.asInterfaceInstance(handler, isRendering));
+        } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
+            RealCamera.LOGGER.warn("Unable to register the First-person Model activation handler", e);
+        }
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
             Method FC_Freecam_isEnabled = FC_Freecam.getDeclaredMethod("isEnabled");
@@ -59,8 +72,9 @@ public class CompatibilityHelper {
             RealCamera.LOGGER.warn("Compatibility with SuperbWarfare is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
         }
         if (isModLoaded("tacz")) try {
-            TACZ_IClientPlayerGunOperator = Class.forName("com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator");
-            TACZ_IClientPlayerGunOperator_fromLocalPlayer = TACZ_IClientPlayerGunOperator.getMethod("fromLocalPlayer", LocalPlayer.class);
+            Class<?> operator = Class.forName("com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator");
+            TACZ_fromLocalPlayer = operator.getMethod("fromLocalPlayer", LocalPlayer.class);
+            TACZ_getAimingProgress = operator.getMethod("getClientAimingProgress", float.class);
             DisableHelper.MAIN_FEATURE.registerOrInBinding(CompatibilityHelper::TACZ_gunsIsAiming);
         } catch (Exception e) {
             RealCamera.LOGGER.warn("Compatibility with TACZ is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
@@ -85,14 +99,13 @@ public class CompatibilityHelper {
     }
 
     private static boolean TACZ_gunsIsAiming(Player player) {
-        if (!(player instanceof LocalPlayer localPlayer)) return false;
+        if (TACZ_getAimingProgress == null || !(player instanceof LocalPlayer localPlayer)) return false;
         try {
-            Object operator = TACZ_IClientPlayerGunOperator_fromLocalPlayer.invoke(null, localPlayer);
-            Method getProgressMethod = TACZ_IClientPlayerGunOperator.getMethod("getClientAimingProgress", float.class);
-            float aimingProgress = (float) getProgressMethod.invoke(operator, Minecraft.getInstance().getFrameTime());
-            return aimingProgress > 0;
-        } catch (Exception e) {
-            RealCamera.LOGGER.error("Failed to access TaCZ's getClientAimingProgress method", e);
+            Object operator = TACZ_fromLocalPlayer.invoke(null, localPlayer);
+            return operator != null && (float) TACZ_getAimingProgress.invoke(operator, Minecraft.getInstance().getFrameTime()) > 0;
+        } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
+            TACZ_getAimingProgress = null;
+            RealCamera.LOGGER.warn("Unable to read TaCZ aiming progress", e);
             return false;
         }
     }
@@ -107,7 +120,7 @@ public class CompatibilityHelper {
     }
 
     public static void forceSetCameraPos(Camera camera) {
-        if (RealCameraCore.isActive() && !ConfigFile.config().isClassic()) {
+        if (RealCameraCore.isActive() && !ConfigFile.config().isClassic) {
             ((CameraAccessor) camera).invokeSetPosition(RealCameraCore.getCameraPos(camera.getPosition()));
         }
     }

@@ -6,6 +6,8 @@ import com.google.common.cache.LoadingCache;
 import com.xtracr.realcamera.mixin.accessor.CompositeRenderTypeAccessor;
 import com.xtracr.realcamera.mixin.accessor.CompositeStateAccessor;
 import com.xtracr.realcamera.mixin.accessor.EmptyTextureStateShardAccessor;
+import com.xtracr.realcamera.renderer.IdentifiedGeometry;
+import com.xtracr.realcamera.renderer.IdentifiedVertexBuffer;
 import com.xtracr.realcamera.renderer.state.VertexData.UV;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -33,16 +35,13 @@ public final class RenderTypeCache {
         return TEXTURE_ID_CACHE.getUnchecked(renderType);
     }
 
-    public static @Nullable Object2IntMap<UV> getPrimitiveCache(PrimitiveLayoutKey layoutKey) {
-        return PRIMITIVE_CACHE.getIfPresent(layoutKey);
+    public static @Nullable Object2IntMap<UV> getPrimitiveCache(IdentifiedGeometry geometry) {
+        return geometry instanceof IdentifiedVertexBuffer buffer ? PRIMITIVE_CACHE.getIfPresent(buffer.layout()) : null;
     }
 
-    public static void cachePrimitive(PrimitiveLayoutKey layoutKey, UV uv, int primitiveIndex) {
-        PRIMITIVE_CACHE.getUnchecked(layoutKey).put(uv, primitiveIndex);
-    }
-
-    public static void invalidatePrimitiveCache(PrimitiveLayoutKey layoutKey) {
-        PRIMITIVE_CACHE.invalidate(layoutKey);
+    public static void cachePrimitive(IdentifiedGeometry geometry, UV uv, int primitiveIndex) {
+        if (geometry instanceof IdentifiedVertexBuffer buffer)
+            PRIMITIVE_CACHE.getUnchecked(buffer.layout()).put(uv, primitiveIndex);
     }
 
     private static class TextureIdCacheLoader extends CacheLoader<RenderType, String> {
@@ -59,9 +58,8 @@ public final class RenderTypeCache {
         }
     }
 
-    public record PrimitiveLayoutKey(RenderType renderType, String textureId, VertexFormat.Mode mode,
-                                     int vertexSize, int vertexCount, int primitiveLength, int primitiveCount,
-                                     int meshOrdinal, int vertexLayoutHash) { }
+    public record PrimitiveLayoutKey(RenderType renderType, VertexFormat format, VertexFormat.Mode mode,
+                                     int vertexCount, int meshOrdinal) {}
 
     private static class PrimitiveCacheLoader extends CacheLoader<PrimitiveLayoutKey, Object2IntMap<UV>> {
         @Override

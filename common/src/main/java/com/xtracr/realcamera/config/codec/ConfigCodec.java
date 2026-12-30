@@ -1,180 +1,78 @@
 package com.xtracr.realcamera.config.codec;
 
-import com.mojang.serialization.DataResult;
 import com.xtracr.realcamera.config.BindTarget;
-import com.xtracr.realcamera.config.DisableConfig;
-import com.xtracr.realcamera.config.OffsetConfig;
-import com.xtracr.realcamera.config.UVRectangle;
-import io.netty.buffer.Unpooled;
+import com.xtracr.realcamera.config.binding.OffsetConfig;
+import com.xtracr.realcamera.config.binding.RenderConfig;
+import com.xtracr.realcamera.config.binding.TargetConfig;
+import com.xtracr.realcamera.config.binding.UVRectangle;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
-import java.util.zip.Deflater;
-import java.util.zip.DeflaterOutputStream;
-import java.util.zip.InflaterInputStream;
 
+/** The 710 wire format for versions without the seven- and eight-field StreamCodec overloads. */
 public final class ConfigCodec {
-    private static final short CURRENT_VERSION = 703;
-
-    private ConfigCodec() {
+    static BindTarget decode(FriendlyByteBuf buffer) {
+        ResourceLocation id = new ResourceLocation(buffer.readUtf());
+        var target = new TargetConfig(buffer.readUtf(), buffer.readFloat(), buffer.readFloat(),
+                buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat());
+        var render = new RenderConfig(buffer.readFloat(), readDisables(buffer));
+        return new BindTarget(id, target, render, readOffsets(buffer), buffer.readVarInt());
     }
 
-    public static BindTarget readWithVersion(FriendlyByteBuf byteBuf) throws IllegalArgumentException {
-        short version = byteBuf.readShort();
-        if (version != CURRENT_VERSION) throw new IllegalArgumentException("Invalid version: " + version + ", expected " + CURRENT_VERSION);
-        return readTarget(byteBuf);
+    static OffsetConfig readOffsets(FriendlyByteBuf buffer) {
+        int flags = buffer.readByte();
+        var offsets = new OffsetConfig(buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
+                buffer.readFloat(), buffer.readFloat(), buffer.readFloat());
+        offsets.bindX = (flags & 1) != 0;
+        offsets.bindY = (flags & 2) != 0;
+        offsets.bindZ = (flags & 4) != 0;
+        offsets.bindRotation = (flags & 8) != 0;
+        return offsets;
     }
 
-    public static void writeWithVersion(FriendlyByteBuf byteBuf, BindTarget bindTarget) {
-        byteBuf.writeShort(CURRENT_VERSION);
-        writeTarget(byteBuf, bindTarget);
-    }
-
-    public static DataResult<BindTarget> fromCompressedBase64(String base64) {
-        FriendlyByteBuf byteBuf = null;
-        try {
-            byte[] compressed = Base64.getDecoder().decode(base64);
-            InflaterInputStream inflaterStream = new InflaterInputStream(new ByteArrayInputStream(compressed));
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int length;
-            while ((length = inflaterStream.read(buffer)) > 0) {
-                outputStream.write(buffer, 0, length);
+    static List<RenderConfig.DisableConfig> readDisables(FriendlyByteBuf buffer) {
+        int count = buffer.readVarInt();
+        var disables = new ArrayList<RenderConfig.DisableConfig>();
+        for (int i = 0; i < count; i++) {
+            String name = buffer.readUtf();
+            String texture = buffer.readUtf();
+            boolean all = buffer.readBoolean();
+            int size = buffer.readVarInt();
+            var rectangles = new ArrayList<UVRectangle>();
+            for (int j = 0; j < size; j++) {
+                rectangles.add(new UVRectangle(buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
             }
-            byteBuf = new FriendlyByteBuf(Unpooled.wrappedBuffer(outputStream.toByteArray()));
-            BindTarget target = readWithVersion(byteBuf);
-            if (target.isEmpty()) return DataResult.error(() -> "Invalid config format");
-            return DataResult.success(target);
-        } catch (Exception e) {
-            return DataResult.error(() -> {
-                String message = e.getClass().getSimpleName();
-                if (e instanceof IllegalArgumentException) message += ": " + e.getMessage();
-                return message;
-            });
-        } finally {
-            if (byteBuf != null) byteBuf.release();
+            disables.add(new RenderConfig.DisableConfig(name, texture, all, rectangles));
         }
+        return disables;
     }
 
-    public static DataResult<String> toCompressedBase64(BindTarget bindTarget) {
-        FriendlyByteBuf byteBuf = new FriendlyByteBuf(Unpooled.buffer());
-        try {
-            writeWithVersion(byteBuf, bindTarget);
-            byte[] bytes = new byte[byteBuf.readableBytes()];
-            byteBuf.getBytes(byteBuf.readerIndex(), bytes);
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            try (DeflaterOutputStream deflaterStream = new DeflaterOutputStream(outputStream, new Deflater(Deflater.BEST_COMPRESSION))) {
-                deflaterStream.write(bytes);
+    static void encode(FriendlyByteBuf buffer, BindTarget target) {
+        buffer.writeUtf(target.id().toString());
+        var config = target.targetConfig();
+        buffer.writeUtf(config.textureId());
+        buffer.writeFloat(config.forwardU()).writeFloat(config.forwardV());
+        buffer.writeFloat(config.upwardU()).writeFloat(config.upwardV());
+        buffer.writeFloat(config.posU()).writeFloat(config.posV());
+        var render = target.renderConfig();
+        buffer.writeFloat(render.disablingDepth);
+        buffer.writeVarInt(render.disableConfigs().size());
+        for (var disable : render.disableConfigs()) {
+            buffer.writeUtf(disable.name());
+            buffer.writeUtf(disable.textureId());
+            buffer.writeBoolean(disable.disableAll());
+            buffer.writeVarInt(disable.rectangles().size());
+            for (var rect : disable.rectangles()) {
+                buffer.writeFloat(rect.uMin()).writeFloat(rect.vMin()).writeFloat(rect.uMax()).writeFloat(rect.vMax());
             }
-            return DataResult.success(Base64.getEncoder().encodeToString(outputStream.toByteArray()));
-        } catch (Exception e) {
-            return DataResult.error(() -> e.getClass().getSimpleName() + ": " + e.getMessage());
-        } finally {
-            byteBuf.release();
         }
-    }
-
-    private static BindTarget readTarget(FriendlyByteBuf byteBuf) {
-        String name = byteBuf.readUtf();
-        String textureId = byteBuf.readUtf();
-        int priority = byteBuf.readVarInt();
-        float disablingDepth = byteBuf.readFloat();
-        BindTarget.TargetConfig targetConfig = readTargetConfig(byteBuf);
-        BindTarget.BindConfig bindConfig = readBindConfig(byteBuf);
-        OffsetConfig offsets = readOffsetConfig(byteBuf);
-        int size = byteBuf.readVarInt();
-        List<DisableConfig> disableConfigs = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) disableConfigs.add(readDisableConfig(byteBuf));
-        return new BindTarget(name, textureId, priority, disablingDepth, targetConfig, bindConfig, offsets, disableConfigs);
-    }
-
-    private static void writeTarget(FriendlyByteBuf byteBuf, BindTarget bindTarget) {
-        byteBuf.writeUtf(bindTarget.name());
-        byteBuf.writeUtf(bindTarget.textureId());
-        byteBuf.writeVarInt(bindTarget.priority());
-        byteBuf.writeFloat(bindTarget.disablingDepth());
-        writeTargetConfig(byteBuf, bindTarget.targetConfig());
-        writeBindConfig(byteBuf, bindTarget.bindConfig());
-        writeOffsetConfig(byteBuf, bindTarget.offsets());
-        byteBuf.writeVarInt(bindTarget.disableConfigs().size());
-        for (DisableConfig disableConfig : bindTarget.disableConfigs()) writeDisableConfig(byteBuf, disableConfig);
-    }
-
-    private static BindTarget.TargetConfig readTargetConfig(FriendlyByteBuf byteBuf) {
-        return new BindTarget.TargetConfig(byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat());
-    }
-
-    private static void writeTargetConfig(FriendlyByteBuf byteBuf, BindTarget.TargetConfig config) {
-        byteBuf.writeFloat(config.forwardU());
-        byteBuf.writeFloat(config.forwardV());
-        byteBuf.writeFloat(config.upwardU());
-        byteBuf.writeFloat(config.upwardV());
-        byteBuf.writeFloat(config.posU());
-        byteBuf.writeFloat(config.posV());
-    }
-
-    private static BindTarget.BindConfig readBindConfig(FriendlyByteBuf byteBuf) {
-        byte bindFlags = byteBuf.readByte();
-        boolean bindX = (bindFlags & 0x01) != 0;
-        boolean bindY = (bindFlags & 0x02) != 0;
-        boolean bindZ = (bindFlags & 0x04) != 0;
-        boolean bindRotation = (bindFlags & 0x08) != 0;
-        return new BindTarget.BindConfig(bindX, bindY, bindZ, bindRotation);
-    }
-
-    private static void writeBindConfig(FriendlyByteBuf byteBuf, BindTarget.BindConfig bindConfig) {
-        byte bindFlags = 0;
-        if (bindConfig.bindX()) bindFlags |= 0x01;
-        if (bindConfig.bindY()) bindFlags |= 0x02;
-        if (bindConfig.bindZ()) bindFlags |= 0x04;
-        if (bindConfig.bindRotation()) bindFlags |= 0x08;
-        byteBuf.writeByte(bindFlags);
-    }
-
-    private static OffsetConfig readOffsetConfig(FriendlyByteBuf byteBuf) {
-        return new OffsetConfig(byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat());
-    }
-
-    private static void writeOffsetConfig(FriendlyByteBuf byteBuf, OffsetConfig offsets) {
-        byteBuf.writeFloat(offsets.scale);
-        byteBuf.writeFloat(offsets.x);
-        byteBuf.writeFloat(offsets.y);
-        byteBuf.writeFloat(offsets.z);
-        byteBuf.writeFloat(offsets.pitch);
-        byteBuf.writeFloat(offsets.yaw);
-        byteBuf.writeFloat(offsets.roll);
-    }
-
-    private static DisableConfig readDisableConfig(FriendlyByteBuf byteBuf) {
-        String name = byteBuf.readUtf();
-        String textureId = byteBuf.readUtf();
-        boolean disableAll = byteBuf.readBoolean();
-        int size = byteBuf.readVarInt();
-        List<UVRectangle> rectangles = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) rectangles.add(readUVRectangle(byteBuf));
-        return new DisableConfig(name, textureId, disableAll, rectangles);
-    }
-
-    private static void writeDisableConfig(FriendlyByteBuf byteBuf, DisableConfig disableConfig) {
-        byteBuf.writeUtf(disableConfig.name());
-        byteBuf.writeUtf(disableConfig.textureId());
-        byteBuf.writeBoolean(disableConfig.disableAll());
-        byteBuf.writeVarInt(disableConfig.rectangles().size());
-        for (UVRectangle rect : disableConfig.rectangles()) writeUVRectangle(byteBuf, rect);
-    }
-
-    private static UVRectangle readUVRectangle(FriendlyByteBuf byteBuf) {
-        return new UVRectangle(byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat(), byteBuf.readFloat());
-    }
-
-    private static void writeUVRectangle(FriendlyByteBuf byteBuf, UVRectangle rect) {
-        byteBuf.writeFloat(rect.uMin());
-        byteBuf.writeFloat(rect.vMin());
-        byteBuf.writeFloat(rect.uMax());
-        byteBuf.writeFloat(rect.vMax());
+        var offsets = target.offsets();
+        buffer.writeByte((offsets.bindX ? 1 : 0) | (offsets.bindY ? 2 : 0)
+                | (offsets.bindZ ? 4 : 0) | (offsets.bindRotation ? 8 : 0));
+        buffer.writeFloat(offsets.scale).writeFloat(offsets.x).writeFloat(offsets.y).writeFloat(offsets.z);
+        buffer.writeFloat(offsets.pitch).writeFloat(offsets.yaw).writeFloat(offsets.roll);
+        buffer.writeVarInt(target.priority());
     }
 }
