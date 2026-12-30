@@ -20,12 +20,13 @@ public class CompatibilityHelper {
     private static Field NEA_NEAnimationsLoader_playerTransformer;
     private static Field SBW_ClientEventHandler_zoomTime;
     private static Class<?> SBW_VehicleEntity;
-    private static Class<?> TACZ_IClientPlayerGunOperator;
-    private static Method TACZ_IClientPlayerGunOperator_fromLocalPlayer;
+    private static Method TACZ_fromLocalPlayer;
+    private static Method TACZ_getAimingProgress;
 
     public static void initialize(PlatformHelper platformHelper) {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
+        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
         if (isModLoaded("yes_steve_model")) YSMCompat.register();
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
@@ -59,8 +60,9 @@ public class CompatibilityHelper {
             RealCamera.LOGGER.warn("Compatibility with SuperbWarfare is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
         }
         if (isModLoaded("tacz")) try {
-            TACZ_IClientPlayerGunOperator = Class.forName("com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator");
-            TACZ_IClientPlayerGunOperator_fromLocalPlayer = TACZ_IClientPlayerGunOperator.getMethod("fromLocalPlayer", LocalPlayer.class);
+            Class<?> operator = Class.forName("com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator");
+            TACZ_fromLocalPlayer = operator.getMethod("fromLocalPlayer", LocalPlayer.class);
+            TACZ_getAimingProgress = operator.getMethod("getClientAimingProgress", float.class);
             DisableHelper.MAIN_FEATURE.registerOrInBinding(CompatibilityHelper::TACZ_gunsIsAiming);
         } catch (Exception e) {
             RealCamera.LOGGER.warn("Compatibility with TACZ is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
@@ -85,14 +87,13 @@ public class CompatibilityHelper {
     }
 
     private static boolean TACZ_gunsIsAiming(Player player) {
-        if (!(player instanceof LocalPlayer localPlayer)) return false;
+        if (TACZ_getAimingProgress == null || !(player instanceof LocalPlayer localPlayer)) return false;
         try {
-            Object operator = TACZ_IClientPlayerGunOperator_fromLocalPlayer.invoke(null, localPlayer);
-            Method getProgressMethod = TACZ_IClientPlayerGunOperator.getMethod("getClientAimingProgress", float.class);
-            float aimingProgress = (float) getProgressMethod.invoke(operator, Minecraft.getInstance().getFrameTime());
-            return aimingProgress > 0;
-        } catch (Exception e) {
-            RealCamera.LOGGER.error("Failed to access TaCZ's getClientAimingProgress method", e);
+            Object operator = TACZ_fromLocalPlayer.invoke(null, localPlayer);
+            return operator != null && (float) TACZ_getAimingProgress.invoke(operator, Minecraft.getInstance().getFrameTime()) > 0;
+        } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
+            TACZ_getAimingProgress = null;
+            RealCamera.LOGGER.warn("Unable to read TaCZ aiming progress", e);
             return false;
         }
     }
@@ -107,7 +108,7 @@ public class CompatibilityHelper {
     }
 
     public static void forceSetCameraPos(Camera camera) {
-        if (RealCameraCore.isActive() && !ConfigFile.config().isClassic()) {
+        if (RealCameraCore.isActive() && !ConfigFile.config().isClassic) {
             ((CameraAccessor) camera).invokeSetPosition(RealCameraCore.getCameraPos(camera.getPosition()));
         }
     }

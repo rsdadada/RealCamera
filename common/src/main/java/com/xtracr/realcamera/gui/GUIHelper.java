@@ -1,14 +1,22 @@
 package com.xtracr.realcamera.gui;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.xtracr.realcamera.renderer.state.ModelSnapshot;
 import com.xtracr.realcamera.renderer.state.VertexData;
+import com.xtracr.realcamera.renderer.state.Primitive;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-public final class GUIHelper {
+import java.util.List;
+
+public class GUIHelper {
+    public static final int MODEL_MIN_Z = 0, MODEL_MAX_Z = 200;
+
     public static void enableScissor(GuiGraphics graphics, ScreenRectangle rectangle) {
         graphics.enableScissor(rectangle.left(), rectangle.top(), rectangle.right(), rectangle.bottom());
     }
@@ -44,10 +52,19 @@ public final class GUIHelper {
         fill(graphics, x + width - 1, y + 1, x + width, y + height - 1, argb);
     }
 
-    public static void triangleOrQuad(GuiGraphics graphics, VertexData[] polygon, float z, int argb) {
+    public static void triangleOrQuad(GuiGraphics graphics, Primitive primitive, float z, int argb) {
+        triangleOrQuad(graphics, primitive, z, argb, false);
+    }
+
+    public static void triangleOrQuad(GuiGraphics graphics, Primitive primitive, float z, int argb, boolean reverse) {
+        int count = primitive.vertexCount();
+        if (count < 3) return;
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
-        for (VertexData vertex : polygon) buffer.vertex(vertex.x(), vertex.y(), z).color(argb).endVertex();
-        if (polygon.length == 3) buffer.vertex(polygon[2].x(), polygon[2].y(), z).color(argb).endVertex();
+        for (int i = 0; i < 4; i++) {
+            int index = Math.min(count - 1, i);
+            var vertex = primitive.vertex(reverse ? count - 1 - index : index);
+            buffer.vertex(vertex.x(), vertex.y(), z).color(argb).endVertex();
+        }
         graphics.flush();
     }
 
@@ -55,6 +72,42 @@ public final class GUIHelper {
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.lines());
         buffer.vertex((float) start.x, (float) start.y, z).color(argb).normal((float) vector.x, (float) vector.y, 0).endVertex();
         buffer.vertex((float) (start.x + vector.x), (float) (start.y + vector.y), z).color(argb).normal((float) vector.x, (float) vector.y, 0).endVertex();
+        graphics.flush();
+    }
+
+    public static void culledModels(GuiGraphics graphics, List<ModelSnapshot> modelRecords, Matrix4f transform) {
+        float minEntityZ = MODEL_MIN_Z, maxEntityZ = MODEL_MAX_Z;
+        for (ModelSnapshot record : modelRecords) {
+            for (VertexData vertex : record) {
+                if (vertex.z() < minEntityZ) minEntityZ = vertex.z();
+                if (vertex.z() > maxEntityZ) maxEntityZ = vertex.z();
+            }
+        }
+        Matrix4f positionMatrix = new Matrix4f(transform).scale(1, 1, MODEL_MAX_Z / (maxEntityZ - minEntityZ)).translate(0, 0, -minEntityZ);
+        Matrix3f normalMatrix = positionMatrix.normal(new Matrix3f());
+        modelRecords.forEach(record -> {
+            VertexConsumer buffer = graphics.bufferSource().getBuffer(record.renderType());
+            if (!record.renderType().canConsolidateConsecutiveGeometry()) {
+                for (VertexData vertex : record) vertex.render(buffer, positionMatrix, normalMatrix);
+                return;
+            }
+            for (var primitive : record.primitives()) {
+                for (VertexData vertex : primitive) vertex.render(buffer, positionMatrix, normalMatrix);
+            }
+        });
+        graphics.flush();
+    }
+
+    public static void flattenedModels(GuiGraphics graphics, List<ModelSnapshot> textureRecords, Matrix4f positionMatrix) {
+        textureRecords.forEach(record -> {
+            VertexConsumer buffer = graphics.bufferSource().getBuffer(record.renderType());
+            Vector3f position = new Vector3f();
+            for (VertexData vertex : record) {
+                position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
+                buffer.vertex(position.x(), position.y(), 0).color(vertex.argb()).uv(vertex.u(), vertex.v())
+                        .overlayCoords(vertex.overlay()).uv2(vertex.light()).normal(0, 0, 1).endVertex();
+            }
+        });
         graphics.flush();
     }
 }

@@ -1,40 +1,37 @@
 package com.xtracr.realcamera.renderer;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.xtracr.realcamera.renderer.state.MutablePrimitive;
 import com.xtracr.realcamera.renderer.state.MutableVertex;
+import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 
-public class IterableVertexBuffer implements Iterable<VertexData> {
+public class IterableVertexBuffer implements VertexGeometry {
     private static final boolean IS_LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
     private static final float NORMAL_SCALE = 1.0f / 127.0f;
-    public final int vertexCount, vertexSize, primitiveLength, primitiveCount;
-    private final MutableVertex reusableVertex = VertexData.mutable();
-    private final Iterable<VertexData[]> primitives;
+    protected final int vertexCount, primitiveCount, primitiveLength, primitiveStride;
+    protected final boolean startWithFirst;
+    private final Iterable<Primitive> primitives;
     private final ByteBuffer buffer;
-    private final int positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset;
-    private final boolean hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fastFormat;
-    private final VertexFormat.Mode mode;
+    private final int vertexSize, positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset;
+    private final boolean hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fullFormat;
 
     public IterableVertexBuffer(BufferBuilder.RenderedBuffer meshData) {
         buffer = meshData.vertexBuffer();
         BufferBuilder.DrawState drawState = meshData.drawState();
         VertexFormat format = drawState.format();
-        mode = drawState.mode();
-        vertexCount = drawState.vertexCount();
         vertexSize = format.getVertexSize();
         int offset = 0, po = -1, co = -1, uo = -1, oo = -1, lo = -1, no = -1;
         for (VertexFormatElement element : format.getElements()) {
@@ -64,65 +61,66 @@ public class IterableVertexBuffer implements Iterable<VertexData> {
         hasOverlay = overlayOffset != -1;
         hasLight = lightOffset != -1;
         hasNormal = normalOffset != -1;
-        fastFormat = format == DefaultVertexFormat.NEW_ENTITY;
-        primitiveLength = mode.primitiveLength;
-        primitiveCount = (vertexCount - primitiveLength) / mode.primitiveStride + 1;
-        boolean isQuad = mode == VertexFormat.Mode.QUADS;
-        primitives = fastFormat && isQuad ? new FastQuadReader() : new PrimitiveReader(mode);
+        fullFormat = format.equals(DefaultVertexFormat.NEW_ENTITY);
+        vertexCount = drawState.vertexCount();
+        VertexFormat.Mode drawMode = drawState.mode();
+        primitiveLength = drawMode.primitiveLength;
+        primitiveStride = drawMode.primitiveStride;
+        primitiveCount = vertexCount < primitiveLength ? 0 : (vertexCount - primitiveLength) / primitiveStride + 1;
+        startWithFirst = drawMode == VertexFormat.Mode.TRIANGLE_FAN;
+        boolean isQuad = drawMode == VertexFormat.Mode.QUADS;
+        primitives = fullFormat && isQuad ? new FastQuadReader() : new PrimitiveReader();
     }
 
-    public Iterable<VertexData[]> primitives() {
+    @Override
+    public final int vertexCount() {
+        return vertexCount;
+    }
+
+    @Override
+    public final int primitiveCount() {
+        return primitiveCount;
+    }
+
+    @Override
+    public final Iterable<Primitive> primitives() {
         return primitives;
     }
 
-    public Stream<VertexData> stream() {
-        return StreamSupport.stream(spliterator(), false);
-    }
-
-    public Stream<VertexData[]> primitiveStream() {
-        return StreamSupport.stream(primitives.spliterator(), false);
-    }
-
-    public VertexFormat.Mode mode() {
-        return mode;
-    }
-
-    public int vertexLayoutHash() {
-        return Objects.hash(vertexSize, positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset,
-                hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fastFormat);
-    }
-
-    public VertexData readVertexAt(int index) {
-        return readVertexAt(index, reusableVertex);
-    }
-
-    public VertexData[] readPrimitiveAt(int index) {
-        if (primitives instanceof FastQuadReader fastQuadReader) {
-            Objects.checkIndex(index, fastQuadReader.quadCount);
-            MutableVertex[] quad = new MutableVertex[4];
-            for (int i = 0; i < quad.length; i++) {
-                quad[i] = VertexData.mutable();
-            }
-            fastQuadReader.fastReadQuadAt(index, quad);
-            return quad;
-        }
-        if (primitives instanceof PrimitiveReader primitiveReader) {
-            Objects.checkIndex(index, primitiveReader.primitiveCount);
-            MutableVertex[] primitive = new MutableVertex[primitiveReader.primitiveLength];
-            for (int i = 0; i < primitive.length; i++) {
-                primitive[i] = VertexData.mutable();
-            }
-            if (primitiveReader.startWithFirst && 0 < vertexCount) readVertexAt(0, primitive[0]);
-            primitiveReader.readPrimitiveAt(index, primitive);
-            return primitive;
-        }
-        throw new IllegalStateException("Unknown primitive reader");
-    }
-
-    public MutableVertex readVertexAt(int index, MutableVertex mutable) {
+    @Override
+    public final VertexData readVertexAt(int index) {
         Objects.checkIndex(index, vertexCount);
+        return readVertexAt(index, VertexData.mutable()).asImmutable();
+    }
+
+    @Override
+    public final Primitive readPrimitiveAt(int primitiveIndex) {
+        Objects.checkIndex(primitiveIndex, primitiveCount);
+        MutablePrimitive primitive = Primitive.mutable(primitiveLength);
+        if (startWithFirst) readVertexAt(0, primitive.vertex(0));
+        readPrimitiveAt(primitiveIndex, primitive);
+        return primitive.asImmutable();
+    }
+
+    @Override
+    public final @NotNull Iterator<VertexData> iterator() {
+        return new VertexIterator();
+    }
+
+    @Override
+    public final Spliterator<VertexData> spliterator() {
+        return new VertexSpliterator(0, vertexCount);
+    }
+
+    private int readColor(int offset) {
+        // net.minecraft.util.ARGB.fromABGR(abgr)
+        int abgr = IS_LITTLE_ENDIAN ? buffer.getInt(offset) : Integer.reverseBytes(buffer.getInt(offset));
+        return (abgr & 0xFF00FF00) | (abgr & 0xFF0000) >> 16 | (abgr & 0xFF) << 16;
+    }
+
+    private MutableVertex readVertexAt(int index, MutableVertex mutable) {
         int vertexOffset = index * vertexSize;
-        if (fastFormat) {
+        if (fullFormat) {
             mutable.x = buffer.getFloat(vertexOffset);
             mutable.y = buffer.getFloat(vertexOffset + 4);
             mutable.z = buffer.getFloat(vertexOffset + 8);
@@ -165,156 +163,45 @@ public class IterableVertexBuffer implements Iterable<VertexData> {
         return mutable;
     }
 
-    @Override
-    public @NotNull Iterator<VertexData> iterator() {
-        return new VertexIterator();
-    }
-
-    @Override
-    public Spliterator<VertexData> spliterator() {
-        return new VertexSpliterator(0, vertexCount);
-    }
-
-    private int readColor(int offset) {
-        int abgr = IS_LITTLE_ENDIAN ? buffer.getInt(offset) : Integer.reverseBytes(buffer.getInt(offset));
-        return abgr & 0xFF00FF00 | (abgr & 0xFF0000) >> 16 | (abgr & 0xFF) << 16;
-    }
-
-    private class VertexPointer implements VertexData {
-        protected int bytePointer = 0;
-
-        @Override
-        public float x() {
-            if (hasPosition) return buffer.getFloat(bytePointer + positionOffset);
-            return 0;
-        }
-
-        @Override
-        public float y() {
-            if (hasPosition) return buffer.getFloat(bytePointer + positionOffset + 4);
-            return 0;
-        }
-
-        @Override
-        public float z() {
-            if (hasPosition) return buffer.getFloat(bytePointer + positionOffset + 8);
-            return 0;
-        }
-
-        @Override
-        public Vec3 position() {
-            if (hasPosition) return new Vec3(buffer.getFloat(bytePointer + positionOffset), buffer.getFloat(bytePointer + positionOffset + 4), buffer.getFloat(bytePointer + positionOffset + 8));
-            return Vec3.ZERO;
-        }
-
-        @Override
-        public int argb() {
-            if (hasColor) return readColor(bytePointer + colorOffset);
-            return 0;
-        }
-
-        @Override
-        public float u() {
-            if (hasUV) return buffer.getFloat(bytePointer + uvOffset);
-            return 0;
-        }
-
-        @Override
-        public float v() {
-            if (hasUV) return buffer.getFloat(bytePointer + uvOffset + 4);
-            return 0;
-        }
-
-        @Override
-        public UV uv() {
-            if (hasUV) return new UV(buffer.getFloat(bytePointer + uvOffset), buffer.getFloat(bytePointer + uvOffset + 4));
-            return new UV(0, 0);
-        }
-
-        @Override
-        public int overlay() {
-            if (hasOverlay) return buffer.getInt(bytePointer + overlayOffset);
-            return 0;
-        }
-
-        @Override
-        public int light() {
-            if (hasLight) return buffer.getInt(bytePointer + lightOffset);
-            return 0;
-        }
-
-        @Override
-        public float normalX() {
-            if (hasNormal) return buffer.get(bytePointer + normalOffset) * NORMAL_SCALE;
-            return 0;
-        }
-
-        @Override
-        public float normalY() {
-            if (hasNormal) return buffer.get(bytePointer + normalOffset + 1) * NORMAL_SCALE;
-            return 0;
-        }
-
-        @Override
-        public float normalZ() {
-            if (hasNormal) return buffer.get(bytePointer + normalOffset + 2) * NORMAL_SCALE;
-            return 0;
-        }
-
-        @Override
-        public Vec3 normal() {
-            if (hasNormal) return new Vec3(buffer.get(bytePointer + normalOffset) * NORMAL_SCALE, buffer.get(bytePointer + normalOffset + 1) * NORMAL_SCALE, buffer.get(bytePointer + normalOffset + 2) * NORMAL_SCALE);
-            return Vec3.ZERO;
-        }
-
-        @Override
-        public VertexData asImmutable() {
-            if (fastFormat) {
-                return new ImmutableVertex(buffer.getFloat(bytePointer),
-                        buffer.getFloat(bytePointer + 4),
-                        buffer.getFloat(bytePointer + 8),
-                        readColor(bytePointer + 12),
-                        buffer.getFloat(bytePointer + 16),
-                        buffer.getFloat(bytePointer + 20),
-                        buffer.getInt(bytePointer + 24),
-                        buffer.getInt(bytePointer + 28),
-                        buffer.get(bytePointer + 32) * NORMAL_SCALE,
-                        buffer.get(bytePointer + 33) * NORMAL_SCALE,
-                        buffer.get(bytePointer + 34) * NORMAL_SCALE);
-            }
-            return VertexData.super.asImmutable();
+    // If startWithFirst, callers must initialize vertex 0; only the other vertices are updated here.
+    private void readPrimitiveAt(int index, MutablePrimitive primitive) {
+        int vertexIndex = index * primitiveStride;
+        for (int i = startWithFirst ? 1 : 0; i < primitiveLength; i++) {
+            readVertexAt(vertexIndex + i, primitive.vertex(i));
         }
     }
 
-    private class VertexIterator extends VertexPointer implements Iterator<VertexData> {
+    private final class VertexIterator implements Iterator<VertexData> {
         private final MutableVertex reusableVertex = VertexData.mutable();
-        private int currentIndex = 0;
+        private int nextIndex = 0;
 
         @Override
         public boolean hasNext() {
-            return currentIndex < vertexCount;
+            return nextIndex < vertexCount;
         }
 
         @Override
         public @NotNull VertexData next() {
-            return readVertexAt(currentIndex++, reusableVertex);
+            if (!hasNext()) throw new NoSuchElementException();
+            return readVertexAt(nextIndex++, reusableVertex);
         }
     }
 
-    private class VertexSpliterator extends VertexPointer implements Spliterator<VertexData> {
+    private final class VertexSpliterator implements Spliterator<VertexData> {
         private final MutableVertex reusableVertex = VertexData.mutable();
         private final int endIndex;
-        private int currentIndex;
+        private int nextIndex;
 
         public VertexSpliterator(int start, int end) {
-            currentIndex = start;
+            nextIndex = start;
             endIndex = end;
         }
 
         @Override
         public boolean tryAdvance(Consumer<? super VertexData> action) {
-            if (currentIndex < endIndex) {
-                action.accept(readVertexAt(currentIndex++, reusableVertex));
+            if (nextIndex < endIndex) {
+                action.accept(readVertexAt(nextIndex, reusableVertex));
+                nextIndex++;
                 return true;
             }
             return false;
@@ -322,19 +209,19 @@ public class IterableVertexBuffer implements Iterable<VertexData> {
 
         @Override
         public Spliterator<VertexData> trySplit() {
-            int remaining = endIndex - currentIndex;
+            int remaining = endIndex - nextIndex;
             if (remaining <= 1) {
                 return null;
             }
-            int splitPos = currentIndex + remaining / 2;
-            VertexSpliterator newSpliterator = new VertexSpliterator(currentIndex, splitPos);
-            currentIndex = splitPos;
+            int splitPos = nextIndex + remaining / 2;
+            VertexSpliterator newSpliterator = new VertexSpliterator(nextIndex, splitPos);
+            nextIndex = splitPos;
             return newSpliterator;
         }
 
         @Override
         public long estimateSize() {
-            return endIndex - currentIndex;
+            return endIndex - nextIndex;
         }
 
         @Override
@@ -343,98 +230,76 @@ public class IterableVertexBuffer implements Iterable<VertexData> {
         }
     }
 
-    private class PrimitiveReader implements Iterable<VertexData[]> {
-        private final int primitiveLength, primitiveStride, primitiveCount;
-        private final boolean startWithFirst;
-
-        public PrimitiveReader(VertexFormat.Mode drawMode) {
-            primitiveLength = drawMode.primitiveLength;
-            primitiveStride = drawMode.primitiveStride;
-            primitiveCount = (vertexCount - primitiveLength) / primitiveStride + 1;
-            startWithFirst = drawMode == VertexFormat.Mode.TRIANGLE_FAN;
-        }
-
+    private final class PrimitiveReader implements Iterable<Primitive> {
         @Override
-        public @NotNull Iterator<VertexData[]> iterator() {
+        public @NotNull Iterator<Primitive> iterator() {
             return new PrimitiveIterator();
         }
 
         @Override
-        public Spliterator<VertexData[]> spliterator() {
+        public Spliterator<Primitive> spliterator() {
             return new PrimitiveSpliterator(0, primitiveCount);
         }
 
-        private void readPrimitiveAt(int index, MutableVertex[] primitive) {
-            int vertexIndex = index * primitiveStride;
-            for (int i = startWithFirst ? 1 : 0; i < primitiveLength; i++) {
-                readVertexAt(vertexIndex + i, primitive[i]);
-            }
-        }
-
-        private class PrimitiveIterator implements Iterator<VertexData[]> {
-            private final MutableVertex[] reusablePrimitive = new MutableVertex[primitiveLength];
-            private int currentIndex = 0;
+        private final class PrimitiveIterator implements Iterator<Primitive> {
+            private final MutablePrimitive reusablePrimitive = Primitive.mutable(primitiveLength);
+            private int nextIndex = 0;
 
             public PrimitiveIterator() {
-                for (int i = 0; i < primitiveLength; i++) {
-                    reusablePrimitive[i] = VertexData.mutable();
-                }
-                if (0 < vertexCount) readVertexAt(0, reusablePrimitive[0]);
+                if (0 < vertexCount) readVertexAt(0, reusablePrimitive.vertex(0));
             }
 
             @Override
             public boolean hasNext() {
-                return currentIndex < primitiveCount - 1;
+                return nextIndex < primitiveCount;
             }
 
             @Override
-            public VertexData[] next() {
-                readPrimitiveAt(currentIndex, reusablePrimitive);
-                currentIndex++;
+            public Primitive next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                readPrimitiveAt(nextIndex, reusablePrimitive);
+                nextIndex++;
                 return reusablePrimitive;
             }
         }
 
-        private class PrimitiveSpliterator implements Spliterator<VertexData[]> {
-            private final MutableVertex[] reusablePrimitive = new MutableVertex[primitiveLength];
+        private final class PrimitiveSpliterator implements Spliterator<Primitive> {
+            private final MutablePrimitive reusablePrimitive = Primitive.mutable(primitiveLength);
             private final int endIndex;
-            private int currentIndex;
+            private int nextIndex;
 
             public PrimitiveSpliterator(int start, int end) {
-                currentIndex = start;
+                nextIndex = start;
                 endIndex = end;
-                for (int i = 0; i < primitiveLength; i++) {
-                    reusablePrimitive[i] = VertexData.mutable();
-                }
-                if (0 < vertexCount) readVertexAt(0, reusablePrimitive[0]);
+                if (0 < vertexCount) readVertexAt(0, reusablePrimitive.vertex(0));
             }
 
             @Override
-            public boolean tryAdvance(Consumer<? super VertexData[]> action) {
-                if (currentIndex < endIndex) {
-                    readPrimitiveAt(currentIndex, reusablePrimitive);
+            public boolean tryAdvance(Consumer<? super Primitive> action) {
+                if (nextIndex < endIndex) {
+                    readPrimitiveAt(nextIndex, reusablePrimitive);
                     action.accept(reusablePrimitive);
-                    currentIndex++;
+                    nextIndex++;
                     return true;
                 }
                 return false;
             }
 
             @Override
-            public Spliterator<VertexData[]> trySplit() {
-                int remaining = endIndex - currentIndex;
+            public Spliterator<Primitive> trySplit() {
+                int remaining = endIndex - nextIndex;
                 if (remaining <= 1) {
                     return null;
                 }
-                int splitPos = currentIndex + remaining / 2;
-                PrimitiveSpliterator newSpliterator = new PrimitiveSpliterator(currentIndex, splitPos);
-                currentIndex = splitPos;
+                int splitPos = nextIndex + remaining / 2;
+                PrimitiveSpliterator newSpliterator = new PrimitiveSpliterator(nextIndex, splitPos);
+                nextIndex = splitPos;
                 return newSpliterator;
             }
 
             @Override
             public long estimateSize() {
-                return endIndex - currentIndex;
+                return endIndex - nextIndex;
             }
 
             @Override
@@ -442,26 +307,25 @@ public class IterableVertexBuffer implements Iterable<VertexData> {
                 return ORDERED | SIZED | SUBSIZED | NONNULL;
             }
         }
-
     }
 
-    private class FastQuadReader implements Iterable<VertexData[]> {
+    private final class FastQuadReader implements Iterable<Primitive> {
         private final int quadCount = vertexCount / 4;
 
         @Override
-        public @NotNull Iterator<VertexData[]> iterator() {
+        public @NotNull Iterator<Primitive> iterator() {
             return new FastQuadIterator();
         }
 
         @Override
-        public Spliterator<VertexData[]> spliterator() {
+        public Spliterator<Primitive> spliterator() {
             return new FastQuadSpliterator(0, quadCount);
         }
 
-        private void fastReadQuadAt(int index, MutableVertex[] quad) {
+        private void fastReadQuadAt(int index, MutablePrimitive quad) {
             int vertexOffset = index * 144;
             for (int i = 0; i < 4; i++, vertexOffset += 36) {
-                MutableVertex mutable = quad[i];
+                MutableVertex mutable = quad.vertex(i);
                 mutable.x = buffer.getFloat(vertexOffset);
                 mutable.y = buffer.getFloat(vertexOffset + 4);
                 mutable.z = buffer.getFloat(vertexOffset + 8);
@@ -476,68 +340,60 @@ public class IterableVertexBuffer implements Iterable<VertexData> {
             }
         }
 
-        private class FastQuadIterator implements Iterator<VertexData[]> {
-            private final MutableVertex[] reusableQuad = new MutableVertex[4];
-            private int currentIndex = 0;
-
-            public FastQuadIterator() {
-                for (int i = 0; i < 4; i++) {
-                    reusableQuad[i] = VertexData.mutable();
-                }
-            }
+        private class FastQuadIterator implements Iterator<Primitive> {
+            private final MutablePrimitive reusableQuad = Primitive.mutableQuad();
+            private int nextIndex = 0;
 
             @Override
             public boolean hasNext() {
-                return currentIndex < quadCount - 1;
+                return nextIndex < quadCount;
             }
 
             @Override
-            public VertexData[] next() {
-                fastReadQuadAt(currentIndex, reusableQuad);
-                currentIndex++;
+            public Primitive next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                fastReadQuadAt(nextIndex, reusableQuad);
+                nextIndex++;
                 return reusableQuad;
             }
         }
 
-        private class FastQuadSpliterator implements Spliterator<VertexData[]> {
-            private final MutableVertex[] reusableQuad = new MutableVertex[4];
+        private final class FastQuadSpliterator implements Spliterator<Primitive> {
+            private final MutablePrimitive reusableQuad = Primitive.mutableQuad();
             private final int endIndex;
-            private int currentIndex;
+            private int nextIndex;
 
             public FastQuadSpliterator(int start, int end) {
-                currentIndex = start;
+                nextIndex = start;
                 endIndex = end;
-                for (int i = 0; i < 4; i++) {
-                    reusableQuad[i] = VertexData.mutable();
-                }
             }
 
             @Override
-            public boolean tryAdvance(Consumer<? super VertexData[]> action) {
-                if (currentIndex < endIndex) {
-                    fastReadQuadAt(currentIndex, reusableQuad);
+            public boolean tryAdvance(Consumer<? super Primitive> action) {
+                if (nextIndex < endIndex) {
+                    fastReadQuadAt(nextIndex, reusableQuad);
                     action.accept(reusableQuad);
-                    currentIndex++;
+                    nextIndex++;
                     return true;
                 }
                 return false;
             }
 
             @Override
-            public Spliterator<VertexData[]> trySplit() {
-                int remaining = endIndex - currentIndex;
+            public Spliterator<Primitive> trySplit() {
+                int remaining = endIndex - nextIndex;
                 if (remaining <= 1) {
                     return null;
                 }
-                int splitPos = currentIndex + remaining / 2;
-                FastQuadSpliterator newSpliterator = new FastQuadSpliterator(currentIndex, splitPos);
-                currentIndex = splitPos;
+                int splitPos = nextIndex + remaining / 2;
+                FastQuadSpliterator newSpliterator = new FastQuadSpliterator(nextIndex, splitPos);
+                nextIndex = splitPos;
                 return newSpliterator;
             }
 
             @Override
             public long estimateSize() {
-                return endIndex - currentIndex;
+                return endIndex - nextIndex;
             }
 
             @Override

@@ -38,7 +38,7 @@ public abstract class MixinCamera {
         ModConfig config = ConfigFile.config();
         Vec3 startVec = position;
         AABB box = entity.getBoundingBox();
-        if (config.isClassic()) {
+        if (config.isClassic) {
             double scale = entity instanceof LivingEntity livingEntity ? livingEntity.getScale() : 1;
             Vec3 offset = new Vec3(config.getClassicX(), config.getClassicY(), config.getClassicZ()).scale(scale);
             Vec3 center = new Vec3(config.getCenterX(), config.getCenterY(), config.getCenterZ()).scale(scale);
@@ -54,7 +54,8 @@ public abstract class MixinCamera {
             double restrictedY = Mth.clamp(rawPos.y(), box.minY + 0.1D, box.maxY - 0.1D);
             startVec = new Vec3(position.x(), restrictedY, position.z());
             setPosition(rawPos);
-            setRotation(RealCameraCore.getYaw(yRot), RealCameraCore.getPitch(xRot));
+            Vec3 angles = RealCameraCore.getEulerAngle(xRot, yRot, 0);
+            setRotation((float) angles.y, (float) angles.x);
         }
         realcamera$clipToSpace(startVec, entity, realcamera$getFov(deltaTick));
         RealCameraCore.setCameraPos(position);

@@ -6,6 +6,8 @@ import org.joml.Matrix3fc;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 
+/** @deprecated Retained for extensions compiled against the original 1.21.11 API. */
+@Deprecated
 public class CameraTransform {
     protected final Matrix3f rotation = new Matrix3f();
     protected Vec3 position = Vec3.ZERO;
@@ -26,8 +28,8 @@ public class CameraTransform {
         rotation.set(mat);
     }
 
-    public final void lerpPosition(Vec3 vec, double alpha) {
-        position = position.lerp(vec, alpha);
+    public final void lerpPosition(Vec3 vec, double a) {
+        position = position.lerp(vec, a);
     }
 
     public final void slerpRotation(Matrix3fc mat, double alpha) {

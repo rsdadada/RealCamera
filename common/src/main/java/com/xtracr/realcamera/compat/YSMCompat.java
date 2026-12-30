@@ -3,159 +3,102 @@ package com.xtracr.realcamera.compat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import com.xtracr.realcamera.api.BindResult;
+import com.xtracr.realcamera.RealCamera;
+import com.xtracr.realcamera.api.BindingContext;
+import com.xtracr.realcamera.api.BindingResult;
 import com.xtracr.realcamera.api.RealCameraAPI;
-import com.xtracr.realcamera.config.BindTarget;
-import com.xtracr.realcamera.config.ConfigFile;
-import com.xtracr.realcamera.renderer.BuiltIterableBuffer;
 import com.xtracr.realcamera.renderer.MultiVertexCatcher;
-import com.xtracr.realcamera.renderer.state.VertexData;
-import net.minecraft.client.Minecraft;
+import com.xtracr.realcamera.util.LookupContext;
+import com.xtracr.realcamera.util.LookupContext.LookupMode;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class YSMCompat {
-    private static final Map<BindTarget, BindResult> resultMap = new HashMap<>();
-    private static final Map<BindTarget, Integer> resultPassMasks = new HashMap<>();
-    private static final ProbePass[] probePasses = new ProbePass[TetrahedralProbeSet.PASS_COUNT];
-    private static BindResult bindResult = BindResult.EMPTY;
+/** YSM on 1.20.1 culls faces using the projection matrix. Keep the model in its original frame. */
+public final class YSMCompat {
+    private static final MultiVertexCatcher[] CATCHERS = new MultiVertexCatcher[TetrahedralProbeSet.PASS_COUNT];
     private static int preferredPassMask;
 
-    static {
-        for (int pass = 0; pass < probePasses.length; pass++) {
-            probePasses[pass] = new ProbePass(pass);
-        }
-    }
-
     public static void register() {
-        RealCameraAPI.registerFunction(-100, YSMCompat::computeBindResult);
+        for (int i = 0; i < CATCHERS.length; i++) CATCHERS[i] = MultiVertexCatcher.create();
+        RealCameraAPI.register(RealCamera.MOD_ID, -100, YSMCompat::computeResult);
     }
 
-    private static BindResult createBindResult(BindTarget target) {
-        return new BindResult(target);
-    }
-
-    private static BindResult computeBindResult(Minecraft client, float deltaTick) {
-        resultMap.clear();
-        resultPassMasks.clear();
-        bindResult = BindResult.EMPTY;
-        Entity entity = client.getCameraEntity();
-        EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        PoseStack poseStack = new PoseStack();
-        float yaw = Mth.lerp(deltaTick, entity.yRotO, entity.getYRot());
-        int light = dispatcher.getPackedLightCoords(entity, deltaTick);
-        Matrix4f originalProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        VertexSorting originalSorting = RenderSystem.getVertexSorting();
-        PoseStack modelViewStack = RenderSystem.getModelViewStack();
-        int[] passOrder = TetrahedralProbeSet.prioritizedOrder(preferredPassMask);
-        modelViewStack.pushPose();
+    private static @Nullable BindingResult computeResult(BindingContext context) {
+        Entity entity = context.client().getCameraEntity();
+        EntityRenderDispatcher dispatcher = context.client().getEntityRenderDispatcher();
+        float tick = context.partialTicks();
+        float yaw = Mth.lerp(tick, entity.yRotO, entity.getYRot());
+        int light = dispatcher.getPackedLightCoords(entity, tick);
+        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting sorting = RenderSystem.getVertexSorting();
+        PoseStack modelView = RenderSystem.getModelViewStack();
+        int[] order = TetrahedralProbeSet.prioritizedOrder(preferredPassMask);
+        Map<String, Candidate> candidates = new HashMap<>();
+        modelView.pushPose();
         try {
-            modelViewStack.setIdentity();
+            modelView.setIdentity();
             RenderSystem.applyModelViewMatrix();
-            for (int passIndex : passOrder) {
-                ProbePass probePass = probePasses[passIndex];
-                probePass.vertexCatcher.clear();
-                RenderSystem.setProjectionMatrix(TetrahedralProbeSet.projection(passIndex), VertexSorting.ORTHOGRAPHIC_Z);
-                poseStack.pushPose();
-                try {
-                    dispatcher.render(entity, 0, 0, 0, yaw, deltaTick, poseStack, probePass.vertexCatcher, light);
-                    probePass.vertexCatcher.forEachBuffer(probePass::computeBindResultInCache);
-                } finally {
-                    poseStack.popPose();
+            for (int pass : order) {
+                RenderSystem.setProjectionMatrix(TetrahedralProbeSet.projection(pass), VertexSorting.ORTHOGRAPHIC_Z);
+                try (var ignored = EMFCompat.preserve(entity)) {
+                    dispatcher.render(entity, 0, 0, 0, yaw, tick, new PoseStack(), CATCHERS[pass], light);
                 }
-                if (bindResult.available()) return rememberPreferredPasses();
+                BindingResult result = find(context, candidates, pass, LookupMode.CACHE_ONLY);
+                if (result != null) return result;
             }
-            for (int passIndex : passOrder) {
-                ProbePass probePass = probePasses[passIndex];
-                probePass.vertexCatcher.forEachBuffer(probePass::computeBindResult);
-                if (bindResult.available()) return rememberPreferredPasses();
+            for (int pass : order) {
+                BindingResult result = find(context, candidates, pass, LookupMode.SCAN_ONLY);
+                if (result != null) return result;
             }
-            return BindResult.EMPTY;
+            return null;
         } finally {
             try {
-                for (ProbePass probePass : probePasses) {
-                    probePass.vertexCatcher.clear();
-                }
+                for (var catcher : CATCHERS) catcher.clear();
             } finally {
                 try {
-                    modelViewStack.popPose();
+                    modelView.popPose();
                     RenderSystem.applyModelViewMatrix();
                 } finally {
-                    RenderSystem.setProjectionMatrix(originalProjection, originalSorting);
+                    RenderSystem.setProjectionMatrix(projection, sorting);
                 }
             }
         }
     }
 
-    private static BindResult rememberPreferredPasses() {
-        preferredPassMask = resultPassMasks.getOrDefault(bindResult.target, 0);
-        return bindResult;
+    private static @Nullable BindingResult find(BindingContext context, Map<String, Candidate> candidates, int pass, LookupMode mode) {
+        for (var buffer : CATCHERS[pass].collectBuffers()) {
+            for (var target : context.targets(buffer.textureId())) {
+                Candidate candidate = candidates.computeIfAbsent(target.path(), key -> new Candidate(target));
+                LookupContext lookup = candidate.lookup;
+                var position = lookup.positionPrimitive();
+                var forward = lookup.forwardPrimitive();
+                var up = lookup.upwardPrimitive();
+                lookup.find(buffer, mode);
+                if (position != lookup.positionPrimitive() || forward != lookup.forwardPrimitive() || up != lookup.upwardPrimitive()) {
+                    candidate.mask |= 1 << pass;
+                }
+                var frame = lookup.tryBuild();
+                if (frame != null) {
+                    preferredPassMask = candidate.mask;
+                    return context.result(target.path(), frame);
+                }
+            }
+        }
+        return null;
     }
 
-    private static final class ProbePass {
-        private final int passMask;
-        private final MultiVertexCatcher vertexCatcher = MultiVertexCatcher.create();
+    private static final class Candidate {
+        final LookupContext lookup;
+        int mask;
 
-        private ProbePass(int pass) {
-            passMask = 1 << pass;
-        }
-
-        public void computeBindResultInCache(BuiltIterableBuffer builtBuffer) {
-            if (bindResult.available()) return;
-            for (BindTarget target : ConfigFile.config().getBindTargetList(builtBuffer.textureId())) {
-                BindResult result = resultMap.computeIfAbsent(target, YSMCompat::createBindResult);
-                BindTarget.TargetConfig config = target.targetConfig();
-                VertexData.UV posUV = new VertexData.UV(config.posU(), config.posV());
-                VertexData.UV forwardUV = new VertexData.UV(config.forwardU(), config.forwardV());
-                VertexData.UV upwardUV = new VertexData.UV(config.upwardU(), config.upwardV());
-                if (result.getPosition() != Vec3.ZERO) posUV = null;
-                if (result.getForward() != Vec3.ZERO) forwardUV = null;
-                if (result.getUpward() != Vec3.ZERO) upwardUV = null;
-                VertexData[][] primitives = builtBuffer.findPrimitivesInCache(new VertexData.UV[]{posUV, forwardUV, upwardUV});
-                applyPrimitives(target, result, config, primitives);
-                if (!result.available()) continue;
-                bindResult = result;
-                return;
-            }
-        }
-
-        public void computeBindResult(BuiltIterableBuffer builtBuffer) {
-            if (bindResult.available()) return;
-            for (BindTarget target : ConfigFile.config().getBindTargetList(builtBuffer.textureId())) {
-                BindResult result = resultMap.computeIfAbsent(target, YSMCompat::createBindResult);
-                BindTarget.TargetConfig config = target.targetConfig();
-                VertexData.UV posUV = result.getPosition() == Vec3.ZERO ? new VertexData.UV(config.posU(), config.posV()) : null;
-                VertexData.UV forwardUV = result.getForward() == Vec3.ZERO ? new VertexData.UV(config.forwardU(), config.forwardV()) : null;
-                VertexData.UV upwardUV = result.getUpward() == Vec3.ZERO ? new VertexData.UV(config.upwardU(), config.upwardV()) : null;
-                VertexData[][] primitives = builtBuffer.findPrimitives(new VertexData.UV[]{posUV, forwardUV, upwardUV});
-                applyPrimitives(target, result, config, primitives);
-                if (!result.available()) continue;
-                bindResult = result;
-                return;
-            }
-        }
-
-        private void applyPrimitives(BindTarget target, BindResult result, BindTarget.TargetConfig config, VertexData[][] primitives) {
-            boolean contributed = false;
-            if (primitives[0] != null) {
-                result.setPosition(VertexData.position(primitives[0], config.posU(), config.posV()));
-                contributed = true;
-            }
-            if (primitives[1] != null) {
-                result.setForward(VertexData.normal(primitives[1]));
-                contributed = true;
-            }
-            if (primitives[2] != null) {
-                result.setUpward(VertexData.normal(primitives[2]));
-                contributed = true;
-            }
-            if (contributed) resultPassMasks.merge(target, passMask, (left, right) -> left | right);
+        Candidate(BindingContext.Target target) {
+            this.lookup = new LookupContext(target.config());
         }
     }
 }
