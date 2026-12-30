@@ -9,6 +9,7 @@ import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.RealCameraCore;
 import com.xtracr.realcamera.api.RealCameraAPI;
 import com.xtracr.realcamera.compat.CompatibilityHelper;
+import com.xtracr.realcamera.compat.EMFCompat;
 import com.xtracr.realcamera.config.BindTarget;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.ConfigScreen;
@@ -411,7 +412,7 @@ public final class ModelViewScreen extends Screen {
         graphics.fill(x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
 
         ModelAnalyser analyser = new ModelAnalyser();
-        BindTarget target = genBindTarget();
+        BindTarget target = genPreviewBindTarget();
         target.offsets().scale *= modelScale;
         String textureId = toggleCategoryButton.getValue() == Category.DISABLE ? disabledIdField.getValue() : "";
         Set<String> hiddenNames = hiddenNameMap.getOrDefault(targetNamespace + ":" + pathField.getValue(), Set.of());
@@ -437,7 +438,7 @@ public final class ModelViewScreen extends Screen {
         entity.setXRot((float) entityPitchSlider.getNumber());
         entity.yHeadRot = entity.getYRot();
         entity.yHeadRotO = entity.getYRot();
-        try {
+        try (var ignored = EMFCompat.preservePreview(entity)) {
             int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
             Quaternionf rotation = new Quaternionf().rotateX((float) Math.PI / 6 + xRot).rotateY((float) Math.PI / 6 + yRot).rotateZ((float) Math.PI);
             PoseStack modelPose = new PoseStack();
@@ -595,8 +596,10 @@ public final class ModelViewScreen extends Screen {
             button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
             return false;
         }
-        DisableConfig disableConfig = new DisableConfig(name, textureId, disableModeButton.getValue() == 0, rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
-        upsertDisableConfig(disableConfig);
+        DisableConfig draft = createDisableDraft();
+        int index = disableConfigIndex(name);
+        if (index < 0) disableConfigs.add(draft);
+        else disableConfigs.set(index, draft);
         return true;
     }
 
@@ -604,14 +607,16 @@ public final class ModelViewScreen extends Screen {
         return !disabledIdField.getValue().isBlank() && (disableModeButton.getValue() == 0 || !rectWidgets.isEmpty());
     }
 
-    private void upsertDisableConfig(DisableConfig disableConfig) {
+    private DisableConfig createDisableDraft() {
+        return new DisableConfig(disabledNameField.getValue(), disabledIdField.getValue(), disableModeButton.getValue() == 0,
+                rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
+    }
+
+    private int disableConfigIndex(String name) {
         for (int i = 0; i < disableConfigs.size(); i++) {
-            if (disableConfigs.get(i).name().equals(disableConfig.name())) {
-                disableConfigs.set(i, disableConfig);
-                return;
-            }
+            if (disableConfigs.get(i).name().equals(name)) return i;
         }
-        disableConfigs.add(disableConfig);
+        return -1;
     }
 
     private String generateDisableConfigName(String textureId) {
@@ -654,7 +659,7 @@ public final class ModelViewScreen extends Screen {
     }
 
     private boolean disableConfigNameExists(String name) {
-        return disableConfigs.stream().anyMatch(disableConfig -> disableConfig.name().equals(name));
+        return disableConfigIndex(name) >= 0;
     }
 
     private List<BindTarget> visibleTargets() {
@@ -711,12 +716,21 @@ public final class ModelViewScreen extends Screen {
     }
 
     private BindTarget genBindTarget() {
-        DisableConfig currentDisableConfig = new DisableConfig(disabledNameField.getValue(), disabledIdField.getValue(), disableModeButton.getValue() == 0, rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
-        List<DisableConfig> newDisableConfigs = new ArrayList<>(disableConfigs);
-        for (int i = 0; i < newDisableConfigs.size(); i++) {
-            if (newDisableConfigs.get(i).name().equals(currentDisableConfig.name()))
-                newDisableConfigs.set(i, currentDisableConfig);
-        }
+        return genBindTarget(new ArrayList<>(disableConfigs));
+    }
+
+    // Preview edits to an existing entry without committing them on export or category changes.
+    private BindTarget genPreviewBindTarget() {
+        if (toggleCategoryButton.getValue() != Category.DISABLE || disabledIdField.getValue().isBlank())
+            return genBindTarget();
+        int index = disableConfigIndex(disabledNameField.getValue());
+        if (index < 0) return genBindTarget();
+        List<DisableConfig> preview = new ArrayList<>(disableConfigs);
+        preview.set(index, createDisableDraft());
+        return genBindTarget(preview);
+    }
+
+    private BindTarget genBindTarget(List<DisableConfig> configs) {
         TargetConfig targetConfig = hasTargetDefinition ? new TargetConfig(textureIdField.getValue(), forwardUField.getNumber(), forwardVField.getNumber(), upwardUField.getNumber(), upwardVField.getNumber(), posUField.getNumber(), posVField.getNumber()) : TargetConfig.EMPTY;
         OffsetConfig offsets = new OffsetConfig(scaleField.getNumber(), offsetXPair.getNumber(), offsetYPair.getNumber(), offsetZPair.getNumber(), offsetPitchPair.getNumber(), offsetYawPair.getNumber(), offsetRollPair.getNumber());
         offsets.bindX = bindXButton.getValue() == 0;
@@ -725,7 +739,7 @@ public final class ModelViewScreen extends Screen {
         offsets.bindRotation = bindRotButton.getValue() == 0;
         Identifier id = draftId();
         if (id == null) id = Identifier.fromNamespaceAndPath(targetNamespace, "new");
-        return new BindTarget(id, targetConfig, new RenderConfig(depthField.getNumber(), newDisableConfigs), offsets, priorityField.getNumber());
+        return new BindTarget(id, targetConfig, new RenderConfig(depthField.getNumber(), configs), offsets, priorityField.getNumber());
     }
 
     private @Nullable Identifier draftId() {

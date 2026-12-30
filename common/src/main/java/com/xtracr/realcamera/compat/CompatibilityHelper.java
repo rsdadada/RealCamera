@@ -1,13 +1,11 @@
 package com.xtracr.realcamera.compat;
 
 import com.xtracr.realcamera.RealCamera;
-import com.xtracr.realcamera.api.RealCameraAPI;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.function.Function;
 
 public final class CompatibilityHelper {
     private static PlatformHelper platformHelper;
@@ -20,11 +18,12 @@ public final class CompatibilityHelper {
     public static void initialize(PlatformHelper platformHelper) {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
+        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
         if (isModLoaded("yes_steve_model")) YSMCompat.register();
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
             Method FC_Freecam_isEnabled = FC_Freecam.getDeclaredMethod("isEnabled");
-            DisableHelper.MAIN_FEATURE.registerOr(_ -> {
+            DisableHelper.MAIN_FEATURE.registerOr(ignoredEntity -> {
                 try {
                     return (boolean) FC_Freecam_isEnabled.invoke(null);
                 } catch (Exception ignored) {
@@ -47,22 +46,10 @@ public final class CompatibilityHelper {
             Class<?> SBW_ClientEventHandler = Class.forName("com.atsuishio.superbwarfare.event.ClientEventHandler");
             SBW_ClientEventHandler_zoomTime = SBW_ClientEventHandler.getDeclaredField("zoomTime");
             SBW_VehicleEntity = Class.forName("com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity");
-            DisableHelper.MAIN_FEATURE.registerOrInBinding(_ -> CompatibilityHelper.SBW_gunsIsZooming());
+            DisableHelper.MAIN_FEATURE.registerOrInBinding(ignored -> CompatibilityHelper.SBW_gunsIsZooming());
             DisableHelper.MAIN_FEATURE.registerOrInBinding(CompatibilityHelper::SBW_isDrivingVehicle);
         } catch (Exception e) {
             RealCamera.LOGGER.warn("Compatibility with SuperbWarfare is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
-        }
-        if (isModLoaded("entity_model_features")) try {
-            Class<?> EMF_EMFAnimationApi = Class.forName("traben.entity_model_features.EMFAnimationApi");
-            if ((int) EMF_EMFAnimationApi.getMethod("getApiVersion").invoke(null) >= 9) {
-                Function<Object, Boolean> function = _ -> RealCameraAPI.isRenderInScreen();
-                Method EMF_registerPauseCondition = EMF_EMFAnimationApi.getMethod("registerPauseCondition", Function.class);
-                EMF_registerPauseCondition.invoke(null, function);
-            } else {
-                throw new IllegalStateException("EntityModelFeatures API is outdated, players in the modelView may flicker");
-            }
-        } catch (Exception e) {
-            RealCamera.LOGGER.warn("Compatibility with EntityModelFeatures is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
         }
     }
 
