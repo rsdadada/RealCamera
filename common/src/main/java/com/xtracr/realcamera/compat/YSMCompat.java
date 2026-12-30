@@ -11,13 +11,10 @@ import com.xtracr.realcamera.util.LookupContext.LookupMode;
 import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.world.entity.Entity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 
-import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -32,35 +29,9 @@ public final class YSMCompat {
         TRANSFORMED_RECORDERS[3] = new TransformedVertexRecorder().setRotation(pitch, 2 * yaw);
     }
 
-    private static Method getState, activeState, stateEntity;
-
     public static void register() {
-        if (CompatibilityHelper.isModLoaded("entity_texture_features")) {
-            try {
-                String pkg = "traben.entity_texture_features.features.state.";
-                activeState = Class.forName(pkg + "ETFState").getMethod("state");
-                stateEntity = Class.forName(pkg + "ETFEntityRenderState").getMethod("entity");
-                getState = Class.forName(pkg + "HoldsETFRenderState").getMethod("etf$getState");
-            } catch (ReflectiveOperationException | LinkageError ignored) {
-                // Earlier versions do not maintain an ETF render state stack.
-            }
-        }
-        MultiVertexCatcher.enableDirectCapture();
         // This workaround solves the same UV paths as ordinary capture, using extra directions.
         RealCameraAPI.register(RealCamera.MOD_ID, -100, YSMCompat::computeResult);
-    }
-
-    public static boolean isMountedState(Object renderer, Entity entity, EntityRenderState state) {
-        if (getState == null || !renderer.getClass().getName().equals("com.elfmcys.yesstevemodel.client.renderer.VehicleRenderer"))
-            return false;
-        try {
-            Object mounted = getState.invoke(state);
-            return mounted != null && mounted == activeState.invoke(null) && stateEntity.invoke(mounted) == entity;
-        } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
-            getState = null;
-            RealCamera.LOGGER.warn("Unable to check the ETF render state for OpenYSM", e);
-            return false;
-        }
     }
 
     private static @Nullable BindingResult computeResult(BindingContext context) {
@@ -70,12 +41,15 @@ public final class YSMCompat {
         Map<String, LookupContext> lookups = new HashMap<>();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         var entity = client.getCameraEntity();
-        EntityRenderState renderState = dispatcher.extractEntity(entity, partialTicks);
+        int light = dispatcher.getPackedLightCoords(entity, partialTicks);
         PoseStack poseStack = new PoseStack();
         for (var recorder : TRANSFORMED_RECORDERS) {
             poseStack.pushPose();
             poseStack.mulPose(recorder.matrix4f.invert(new Matrix4f()));
-            recorder.vertexCatcher.submit(dispatcher, entity, renderState, poseStack);
+            recorder.vertexCatcher.clear();
+            try (var ignored = EMFCompat.preserve(entity)) {
+                dispatcher.render(entity, 0, 0, 0, partialTicks, poseStack, recorder.vertexCatcher, light);
+            }
             BindingResult result = recorder.findResult(context, lookups, LookupMode.CACHE_ONLY);
             poseStack.popPose();
             if (result != null) return result;
@@ -101,7 +75,7 @@ public final class YSMCompat {
         private @Nullable BindingResult findResult(BindingContext context, Map<String, LookupContext> lookups, LookupMode mode) {
             for (var buffer : vertexCatcher.collectBuffers()) {
                 for (var target : context.targets(buffer.textureId())) {
-                    LookupContext lookup = lookups.computeIfAbsent(target.path(), ignored -> new LookupContext(target.config()));
+                    LookupContext lookup = lookups.computeIfAbsent(target.path(), unused -> new LookupContext(target.config()));
                     lookup.find(buffer, mode, matrix4f, matrix3f);
                     ReferenceFrame frame = lookup.tryBuild();
                     if (frame != null) return context.result(target.path(), frame);

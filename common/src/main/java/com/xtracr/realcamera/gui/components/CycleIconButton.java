@@ -1,14 +1,13 @@
 package com.xtracr.realcamera.gui.components;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.ResourceLocation;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.IntConsumer;
 
@@ -53,8 +52,8 @@ public class CycleIconButton extends AbstractButton {
     }
 
     @Override
-    public void onPress(@NonNull InputWithModifiers input) {
-        if (input.hasShiftDown()) setValue(value - 1);
+    public void onPress() {
+        if (Screen.hasShiftDown()) setValue(value - 1);
         else setValue(value + 1);
         if (onValueChange != null) onValueChange.accept(value);
     }
@@ -62,12 +61,12 @@ public class CycleIconButton extends AbstractButton {
     @Override
     public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF646464);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), u, v + value * vOffset, width, height, textureWidth, textureHeight);
-        if (isHoveredOrFocused()) graphics.submitOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFFFFF);
+        graphics.blit(RenderType::guiTextured, texture, getX(), getY(), u, v + value * vOffset, width, height, textureWidth, textureHeight);
+        if (isHoveredOrFocused()) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFFFFF);
     }
 
     @Override
-    protected void updateWidgetNarration(@NonNull NarrationElementOutput output) {
-        defaultButtonNarrationText(output);
+    protected void updateWidgetNarration(NarrationElementOutput builder) {
+        defaultButtonNarrationText(builder);
     }
 }

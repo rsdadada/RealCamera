@@ -11,13 +11,12 @@ import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
 import com.xtracr.realcamera.config.binding.RenderConfig;
 import com.xtracr.realcamera.renderer.MultiVertexCatcher;
-import com.xtracr.realcamera.renderer.RoutingSubmitCollector;
 import com.xtracr.realcamera.util.LocUtil;
 import com.xtracr.realcamera.util.LookupContext;
 import com.xtracr.realcamera.util.MathUtil;
 import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -54,9 +53,9 @@ public final class RealCameraCore {
         return target == null ? null : target.offsets();
     }
 
-    public static void initialize(Minecraft client, boolean advanceGameTime) {
+    public static void initialize(Minecraft client) {
         Entity entity = client.getCameraEntity();
-        active = advanceGameTime && ConfigFile.config().enabled && client.options.getCameraType().isFirstPerson() && entity != null && !DisableHelper.MAIN_FEATURE.disabled(entity);
+        active = ConfigFile.config().enabled && client.options.getCameraType().isFirstPerson() && entity != null && !DisableHelper.MAIN_FEATURE.disabled(entity);
         rendering = ConfigFile.config().renderModel && !DisableHelper.RENDER_MODEL.disabled(entity);
     }
 
@@ -79,6 +78,11 @@ public final class RealCameraCore {
         if (offsets == null) return cameraPos;
         Vec3 rawPos = smoothedCameraState.origin().add(entityPos);
         return new Vec3(offsets.bindX ? rawPos.x() : cameraPos.x(), offsets.bindY ? rawPos.y() : cameraPos.y(), offsets.bindZ ? rawPos.z() : cameraPos.z());
+    }
+
+    public static float getRoll(float lastRoll) {
+        if (ConfigFile.config().isClassic) return lastRoll + ConfigFile.config().getClassicRoll();
+        return (float) getEulerAngle(0, 0, lastRoll).z();
     }
 
     public static Vec3 getEulerAngle(float pitch, float yaw, float roll) {
@@ -129,7 +133,7 @@ public final class RealCameraCore {
                 1 - ConfigFile.config().binding.rotationSmoothFactor);
     }
 
-    public static void renderCameraEntity(Minecraft client, float partialTicks, SubmitNodeCollector submitNodeCollector, Matrix4f modelView) {
+    public static void renderCameraEntity(Minecraft client, float partialTicks, MultiBufferSource bufferSource, Matrix4f modelView) {
         if (currentTarget == null) return;
         RenderConfig renderConfig = ConfigFile.bindTargets().renderConfig(currentTarget);
         Matrix4f invertedCameraPose = new Matrix4f(lastCameraState.toRotationMatrix(new Matrix3f()))
@@ -141,30 +145,29 @@ public final class RealCameraCore {
         poseStack.mulPose(invertedCameraPose);
         Entity entity = client.getCameraEntity();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        SubmitNodeCollector collector = new RoutingSubmitCollector(submitNodeCollector, vertexCatcher.initCollector());
-        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), poseStack, collector);
+        vertexCatcher.clear();
+        dispatcher.render(entity, 0, 0, 0, partialTicks, poseStack, vertexCatcher, dispatcher.getPackedLightCoords(entity, partialTicks));
         final float m02 = modelView.m02(), m12 = modelView.m12(), m22 = modelView.m22(), m32 = modelView.m32();
         final float depth = renderConfig.disablingDepth;
         for (var identifiedBuffer : vertexCatcher.collectBuffers()) {
             RenderConfig.DisableCache disables = renderConfig.disableCache(identifiedBuffer.textureId());
             if (disables.disableAll()) continue;
-            submitNodeCollector.submitCustomGeometry(poseStack, identifiedBuffer.renderType(), (ignored, buffer) -> {
-                if (!identifiedBuffer.renderType().canConsolidateConsecutiveGeometry()) {
-                    for (var vertex : identifiedBuffer) vertex.render(buffer);
-                    return;
+            var buffer = bufferSource.getBuffer(identifiedBuffer.renderType());
+            if (!identifiedBuffer.renderType().canConsolidateConsecutiveGeometry()) {
+                for (var vertex : identifiedBuffer) vertex.render(buffer);
+                continue;
+            }
+            for (var primitive : identifiedBuffer.primitives()) {
+                int size = primitive.vertexCount();
+                for (int i = 0; i < size; i++) {
+                    var vertex = primitive.vertex(i);
+                    if (Math.fma(m02, vertex.x(), Math.fma(m12, vertex.y(), Math.fma(m22, vertex.z(), m32))) > -depth)
+                        continue;
+                    if (disables.disable(vertex.u(), vertex.v())) continue;
+                    for (int j = 0; j < size; j++) primitive.vertex(j).render(buffer);
+                    break;
                 }
-                for (var primitive : identifiedBuffer.primitives()) {
-                    int size = primitive.vertexCount();
-                    for (int i = 0; i < size; i++) {
-                        var vertex = primitive.vertex(i);
-                        if (Math.fma(m02, vertex.x(), Math.fma(m12, vertex.y(), Math.fma(m22, vertex.z(), m32))) > -depth)
-                            continue;
-                        if (disables.disable(vertex.u(), vertex.v())) continue;
-                        for (int j = 0; j < size; j++) primitive.vertex(j).render(buffer);
-                        break;
-                    }
-                }
-            });
+            }
         }
     }
 
@@ -172,7 +175,9 @@ public final class RealCameraCore {
         Minecraft client = context.client();
         Entity entity = client.getCameraEntity();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, context.partialTicks()), new PoseStack());
+        float partialTicks = context.partialTicks();
+        vertexCatcher.clear();
+        dispatcher.render(entity, 0, 0, 0, partialTicks, new PoseStack(), vertexCatcher, dispatcher.getPackedLightCoords(entity, partialTicks));
         for (var buffer : vertexCatcher.collectBuffers()) {
             for (var target : context.targets(buffer.textureId())) {
                 LookupContext lookup = new LookupContext(target.config());

@@ -7,7 +7,6 @@ import com.xtracr.realcamera.config.binding.OffsetConfig;
 import com.xtracr.realcamera.config.binding.RenderConfig;
 import com.xtracr.realcamera.config.binding.TargetConfig;
 import com.xtracr.realcamera.renderer.MultiVertexCatcher;
-import com.xtracr.realcamera.renderer.gui.GuiCulledModelsRenderer;
 import com.xtracr.realcamera.renderer.state.ModelSnapshot;
 import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
@@ -33,7 +32,7 @@ public final class ModelAnalyser {
     private static final MultiVertexCatcher vertexCatcher = MultiVertexCatcher.create();
     private static final Set<RenderType> UNFOCUSABLE_RENDER_TYPES = ImmutableSet.of(RenderType.armorEntityGlint(), RenderType.glintTranslucent(), RenderType.glint(), RenderType.entityGlint());
     private static final int PLANE_ARGB = 0x6F3333CC, FORWARD_ARGB = 0xFF00CC00, UPWARD_ARGB = 0xFFCC0000, LEFT_ARGB = 0xFF0000CC, FOCUSED_ARGB = 0x4FFFFFFF;
-    private static final int Z_QUAD = GuiCulledModelsRenderer.MAX_Z + 10, Z_LINE = Z_QUAD + 10;
+    private static final int Z_QUAD = GUIHelper.MODEL_MAX_Z + 10, Z_LINE = Z_QUAD + 10;
     private final List<Primitive> focusedPolyhedron = new ArrayList<>();
     private @Nullable LookupContext targetLookup;
     private @Nullable ReferenceFrame cameraFrame;
@@ -225,20 +224,28 @@ public final class ModelAnalyser {
         cameraFrame = null;
         targetLookup = null;
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        client.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), poseStack);
-        List<ModelSnapshot> records = new ArrayList<>();
-        for (var buffer : vertexCatcher.collectBuffers()) {
-            records.add(buffer.snapshot());
-            if (config.isEmpty() || !buffer.containsTextureId(config.textureId())) continue;
-            if (targetLookup == null) targetLookup = new LookupContext(config);
-            // Preserve the first partial match so its found primitives remain visible in the editor.
-            if (!targetLookup.isEmpty()) continue;
-            targetLookup.find(buffer, LookupContext.LookupMode.SCAN_ONLY);
-            ReferenceFrame frame = targetLookup.tryBuild(true);
-            if (frame != null) cameraFrame = offsets.applyTo(frame, true);
+        Lighting.setupForEntityInInventory();
+        dispatcher.setRenderShadow(false);
+        vertexCatcher.clear();
+        try {
+            dispatcher.render(entity, 0, 0, 0, partialTicks, poseStack, vertexCatcher, 0xF000f0);
+            List<ModelSnapshot> records = new ArrayList<>();
+            for (var buffer : vertexCatcher.collectBuffers()) {
+                records.add(buffer.snapshot());
+                if (config.isEmpty() || !buffer.containsTextureId(config.textureId())) continue;
+                if (targetLookup == null) targetLookup = new LookupContext(config);
+                // Preserve the first partial match so its found primitives remain visible in the editor.
+                if (!targetLookup.isEmpty()) continue;
+                targetLookup.find(buffer, LookupContext.LookupMode.SCAN_ONLY);
+                ReferenceFrame frame = targetLookup.tryBuild(true);
+                if (frame != null) cameraFrame = offsets.applyTo(frame, true);
+            }
+            return records;
+        } finally {
+            vertexCatcher.clear();
+            dispatcher.setRenderShadow(true);
+            Lighting.setupFor3DItems();
         }
-        return records;
     }
 
     private record ZEntry(ModelSnapshot record, Primitive primitive, float z) {

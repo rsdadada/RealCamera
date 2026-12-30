@@ -1,62 +1,52 @@
 package com.xtracr.realcamera.mixin;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.xtracr.realcamera.RealCameraCore;
 import com.xtracr.realcamera.config.ConfigFile;
-import com.xtracr.realcamera.util.CrosshairUtil;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
-import net.minecraft.client.renderer.state.LevelRenderState;
+import net.minecraft.client.renderer.*;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.List;
+
 @Mixin(LevelRenderer.class)
 public abstract class MixinLevelRenderer {
     @Shadow
-    @Final
-    private Minecraft minecraft;
-    @Shadow
-    @Final
-    private EntityRenderDispatcher entityRenderDispatcher;
+    @Final private Minecraft minecraft;
+    @Unique
+    private Matrix4f realcamera$modelView;
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void realcamera$atRenderLevelHead(GraphicsResourceAllocator resourceAllocator, DeltaTracker deltaTracker, boolean renderOutline, Camera camera, Matrix4f modelViewMatrix, Matrix4f projectionMatrix, Matrix4f cullingProjectionMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, CallbackInfo ci) {
-        if (ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
-            CrosshairUtil.update(minecraft, camera.position(), modelViewMatrix, projectionMatrix);
+    private void realcamera$captureView(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
+        realcamera$modelView = modelView;
+    }
+
+    @Inject(method = "renderEntities", at = @At("RETURN"))
+    private void realcamera$renderCameraEntity(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Camera camera, DeltaTracker deltaTracker, List<Entity> list, CallbackInfo ci) {
+        if (!RealCameraCore.isRendering()) return;
+        Entity entity = camera.getEntity();
+        TickRateManager tickManager = minecraft.level.tickRateManager();
+        float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(!tickManager.isEntityFrozen(entity));
+        if (!ConfigFile.config().isClassic) RealCameraCore.renderCameraEntity(minecraft, partialTicks, bufferSource, realcamera$modelView);
+        else {
+            Vec3 cameraPos = camera.getPosition();
+            renderEntity(entity, cameraPos.x(), cameraPos.y(), cameraPos.z(), partialTicks, new PoseStack(), bufferSource);
         }
     }
 
-    @Inject(method = "submitEntities", at = @At(value = "RETURN"))
-    private void realcamera$submitCameraEntity(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector output, CallbackInfo ci) {
-        if (!RealCameraCore.isRendering()) return;
-        Entity entity = minecraft.getCameraEntity();
-        TickRateManager tickManager = minecraft.level.tickRateManager();
-        float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(!tickManager.isEntityFrozen(entity));
-        CameraRenderState cameraState = levelRenderState.cameraRenderState;
-        if (!ConfigFile.config().isClassic)
-            RealCameraCore.renderCameraEntity(minecraft, partialTicks, output, new Matrix4f().rotation(new Quaternionf(cameraState.orientation).conjugate()));
-        else {
-            Vec3 cameraPos = cameraState.pos;
-            EntityRenderState state = entityRenderDispatcher.extractEntity(entity, partialTicks);
-            entityRenderDispatcher.submit(state, cameraState, state.x - cameraPos.x, state.y - cameraPos.y, state.z - cameraPos.z, poseStack, output);
-        }
-    }
+    @Shadow
+    protected abstract void renderEntity(Entity entity, double d, double e, double f, float g, PoseStack poseStack, MultiBufferSource multiBufferSource);
 }

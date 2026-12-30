@@ -7,11 +7,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.network.chat.CommonComponents;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -65,7 +63,7 @@ public abstract class NumberField<T extends Comparable<T>> extends EditBox {
     }
 
     public NumberField<T> setOnValueChange(Consumer<T> consumer) {
-        super.setResponder(ignored -> consumer.accept(getNumber()));
+        super.setResponder(str -> consumer.accept(getNumber()));
         return this;
     }
 
@@ -93,23 +91,22 @@ public abstract class NumberField<T extends Comparable<T>> extends EditBox {
     }
 
     @Override
-    public boolean keyPressed(@NonNull KeyEvent event) {
-        if (event.isSelection()) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (CommonInputs.selected(keyCode)) {
             setFocused(false);
             return true;
         }
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
-        char chr = (char) event.codepoint();
+    public boolean charTyped(char chr, int modifiers) {
         if (chr != '-' && chr != '.' && (chr < '0' || chr > '9')) return false;
-        return super.charTyped(event);
+        return super.charTyped(chr, modifiers);
     }
 
     @Override
-    public void renderWidget(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         checkText();
         super.renderWidget(graphics, mouseX, mouseY, partialTicks);
     }

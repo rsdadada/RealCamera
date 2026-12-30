@@ -15,7 +15,7 @@ public final class RaycastUtil {
     public static Pair<Vec3, Vec3> getFromAndTo(Entity entity, double sqDistance, float partialTicks) {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 eyePos = entity.getEyePosition(partialTicks);
-        Vec3 from = camera.position();
+        Vec3 from = camera.getPosition();
         Vec3 direction = Vec3.directionFromRotation(camera.getXRot(), camera.getYRot());
         Vec3 offset = from.subtract(eyePos);
         Vec3 footPoint = MathUtil.getIntersectionPoint(Vec3.ZERO, direction, offset, direction);
