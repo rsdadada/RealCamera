@@ -5,15 +5,24 @@ import com.google.common.collect.ImmutableSortedMap;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.DataResult;
+import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.RealCameraCore;
+import com.xtracr.realcamera.api.RealCameraAPI;
 import com.xtracr.realcamera.compat.CompatibilityHelper;
-import com.xtracr.realcamera.config.*;
-import com.xtracr.realcamera.config.BindTarget.BindConfig;
-import com.xtracr.realcamera.config.BindTarget.TargetConfig;
-import com.xtracr.realcamera.config.codec.ConfigCodec;
+import com.xtracr.realcamera.compat.EMFCompat;
+import com.xtracr.realcamera.config.BindTarget;
+import com.xtracr.realcamera.config.ConfigFile;
+import com.xtracr.realcamera.config.ConfigScreen;
+import com.xtracr.realcamera.config.ModConfig;
+import com.xtracr.realcamera.config.binding.OffsetConfig;
+import com.xtracr.realcamera.config.binding.RenderConfig;
+import com.xtracr.realcamera.config.binding.RenderConfig.DisableConfig;
+import com.xtracr.realcamera.config.binding.TargetConfig;
+import com.xtracr.realcamera.config.binding.UVRectangle;
+import com.xtracr.realcamera.config.codec.CodecDispatcher;
 import com.xtracr.realcamera.gui.components.*;
-import com.xtracr.realcamera.renderer.state.BuiltModelRecord;
-import com.xtracr.realcamera.renderer.state.VertexData;
+import com.xtracr.realcamera.renderer.state.ModelSnapshot;
+import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.util.LocUtil;
 import com.xtracr.realcamera.util.MathUtil;
 import net.minecraft.ChatFormatting;
@@ -30,6 +39,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec2;
 import org.joml.Matrix4f;
@@ -45,10 +55,13 @@ public final class ModelViewScreen extends Screen {
     private static final int SIDE_PANEL_BG = 0xFF444444, CENTER_PANEL_BG = 0xFF222222;
     private static final int DEFAULT_SCALE = 80, MIN_SCALE = 16, MAX_SCALE = 1024;
     private static final int CONFIG_NAME_MAX_LENGTH = 20;
+    private static final Identifier LEGACY_TARGET = Identifier.fromNamespaceAndPath("legacy", "head");
     private final int widgetWidth = 42, widgetHeight = 18, wideWidgetWidth = widgetWidth * 2 + 4, compactWidgetWidth = widgetWidth * 2 - 18;
     private int x, y, xSize, ySize, middleWidth, page = 0;
     private InputConstants.Key modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
     private boolean initialized;
+    private boolean hasTargetDefinition = true;
+    private String targetNamespace = RealCamera.MOD_ID;
     private int modelScale = DEFAULT_SCALE, textureScale = DEFAULT_SCALE, layers = 0, selectionRadius = 10;
     private double modelX, modelY, textureX, textureY, clickedX = -1, clickedY = -1;
     private float xRot, yRot;
@@ -56,11 +69,11 @@ public final class ModelViewScreen extends Screen {
     private ScreenRectangle modelViewArea;
     @Nullable
     private ScreenRectangle textureViewArea;
-    private VertexData[][] focusedPolyhedron = new VertexData[0][];
+    private Primitive[] focusedPolyhedron = new Primitive[0];
     @Nullable
     private UVRectangleWidget focusedRectWidget;
     private final StringWidget rectWidgetsSizeWidget = new StringWidget(widgetWidth - 22, widgetHeight, CommonComponents.EMPTY, font);
-    private final EditBox nameField = createTextField(wideWidgetWidth, CONFIG_NAME_MAX_LENGTH);
+    private final EditBox pathField = createTextField(wideWidgetWidth, 1024);
     private final EditBox textureIdField = createTextField(wideWidgetWidth, 1024);
     private final EditBox disabledNameField = createTextField(compactWidgetWidth, CONFIG_NAME_MAX_LENGTH);
     private final EditBox disabledIdField = createTextField(wideWidgetWidth, 1024);
@@ -93,6 +106,7 @@ public final class ModelViewScreen extends Screen {
     private final NumberWidgetPair offsetYawPair = new NumberWidgetPair(font, "yaw", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
     private final NumberWidgetPair offsetRollPair = new NumberWidgetPair(font, "roll", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
     private final List<DisableConfig> disableConfigs = new ArrayList<>();
+    private final RenderConfig previewRenderConfig = new RenderConfig();
     private final List<UVRectangleWidget> rectWidgets = new ArrayList<>();
     private final Map<String, Set<String>> hiddenNameMap = new HashMap<>();
     private final List<NumberWidgetPair> widgetPairs = List.of(offsetXPair, offsetYPair, offsetZPair, offsetPitchPair, offsetYawPair, offsetRollPair);
@@ -119,7 +133,7 @@ public final class ModelViewScreen extends Screen {
             .displayOnlyValue()
             .create(0, 0, wideWidgetWidth, widgetHeight, CommonComponents.EMPTY, (_, i) -> {
                 boolean useSlider = i == 0;
-                for (NumberWidgetPair pair : widgetPairs) pair.syncAndSwitch(useSlider);
+                for (var pair : widgetPairs) pair.syncAndSwitch(useSlider);
                 initWidgets(page);
             });
     private final CycleButton<Category> toggleCategoryButton = createCyclingButtonBuilder(ImmutableSortedMap.of(
@@ -144,7 +158,12 @@ public final class ModelViewScreen extends Screen {
         y = (height - ySize) / 2;
         modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
         initWidgets(page);
-        if (!initialized) loadBindTarget(RealCameraCore.currentTarget());
+        if (!initialized) {
+            Identifier id = RealCameraCore.currentTarget();
+            List<BindTarget> targets = visibleTargets();
+            loadBindTarget(targets.stream().filter(target -> Objects.equals(target.id(), id)).findFirst()
+                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "new")) : targets.getFirst()));
+        }
         initialized = true;
     }
 
@@ -254,26 +273,31 @@ public final class ModelViewScreen extends Screen {
             default -> throw new IllegalStateException("Unexpected value: " + toggleCategoryButton.getValue());
         }
         rows.addChild(createButton(LocUtil.MODEL_VIEW_WIDGET("save"), widgetWidth, button -> {
-            if (nameField.getValue().isBlank()) {
+            if (pathField.getValue().isBlank()) {
                 button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyName").withStyle(ChatFormatting.RED)));
                 return;
             }
-            if (textureIdField.getValue().isBlank()) {
+            if (draftId() == null) {
+                button.setTooltip(createTooltip("invalidIdentifier"));
+                return;
+            }
+            if (hasTargetDefinition && textureIdField.getValue().isBlank()) {
                 button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
                 return;
             }
             if (toggleCategoryButton.getValue() == Category.DISABLE && !syncDisableDraft(button, true)) return;
             button.setTooltip(null);
             BindTarget bindTarget = genBindTarget();
-            ConfigFile.config().putBindTarget(bindTarget);
+            ConfigFile.bindTargets().put(bindTarget);
             ConfigFile.save();
+            if (toggleCategoryButton.getValue() != Category.DISABLE) loadBindTarget(bindTarget);
             initWidgets(page);
         }));
         rows.addChild(priorityField, smallSettings).setTooltip(createTooltip("priority"));
-        boolean editableName = toggleCategoryButton.getValue() == Category.CONFIGS;
-        nameField.setEditable(editableName);
-        if (!editableName && nameField.isFocused()) nameField.setFocused(false);
-        rows.addChild(nameField, 2, smallSettings).setTooltip(createTooltip("targetName"));
+        boolean editablePath = toggleCategoryButton.getValue() == Category.CONFIGS && hasTargetDefinition;
+        pathField.setEditable(editablePath);
+        if (!editablePath && pathField.isFocused()) pathField.setFocused(false);
+        rows.addChild(pathField, 2, smallSettings).setTooltip(createTooltip("targetName"));
         grid.arrangeElements();
         FrameLayout.alignInRectangle(grid, x, y + 2, x + (xSize - middleWidth) / 2 - 4, y + ySize, 0, 0);
         grid.visitWidgets(this::addRenderableWidget);
@@ -301,7 +325,7 @@ public final class ModelViewScreen extends Screen {
             }), smallSettings).setTooltip(createTooltip("saveAs"));
             for (int i = page * widgetsPerPage; i < Math.min((page + 1) * widgetsPerPage, size); i++) {
                 DisableConfig config = disableConfigs.get(i);
-                String targetName = nameField.getValue();
+                String targetName = targetNamespace + ":" + pathField.getValue();
                 Set<String> hiddenNames = hiddenNameMap.computeIfAbsent(targetName, _ -> new HashSet<>());
                 addRenderableWidget(new CycleIconButton(32, 16, hiddenNames.contains(config.name()) ? 1 : 0, 2))
                         .setOnValueChange(value -> {
@@ -322,24 +346,21 @@ public final class ModelViewScreen extends Screen {
             }
         } else {
             widgetsPerPage = 8;
-            List<BindTarget> fixedTargetList = ConfigFile.config().binding.fixedTargetList.stream().filter(target -> target.name().equals(RealCameraCore.currentTarget().name())).toList();
-            List<BindTarget> targetList = ConfigFile.config().binding.targetList;
-            final int fixedTargetCount = fixedTargetList.size();
-            size = fixedTargetCount + targetList.size();
+            List<BindTarget> targets = visibleTargets();
+            size = targets.size();
             for (int i = page * widgetsPerPage; i < Math.min((page + 1) * widgetsPerPage, size); i++) {
-                BindTarget target = i < fixedTargetCount ? fixedTargetList.get(i) : targetList.get(i - fixedTargetCount);
+                BindTarget target = targets.get(i);
                 final int targetIndex = i;
-                String name = target.name();
+                String name = target.id().getPath();
                 rows.addChild(createButton(LocUtil.literal(name), compactWidgetWidth, _ -> loadBindTarget(target)), 3)
-                        .setTooltip(Tooltip.create(name.equals(RealCameraCore.currentTarget().name()) ?
+                        .setTooltip(Tooltip.create(Objects.equals(target.id(), RealCameraCore.currentTarget()) ?
                                 LocUtil.literal(name + "\n").append(LocUtil.MODEL_VIEW_WIDGET("currentConfig")) :
-                                LocUtil.literal(name))
-                        );
-                if (i < fixedTargetCount) continue;
+                                LocUtil.literal(name)));
+                if (target.targetConfig().isEmpty()) continue;
                 rows.addChild(new SimpleIconButton(48, 0, _ -> {
-                    targetList.remove(target);
+                    ConfigFile.bindTargets().remove(target.id());
                     ConfigFile.save();
-                    if (nameField.getValue().equals(target.name())) loadAdjacentBindTarget(fixedTargetList, targetList, targetIndex);
+                    if (Objects.equals(draftId(), target.id())) loadAdjacentBindTarget(targetIndex);
                     initWidgets(page * widgetsPerPage > size - 2 && size > 1 ? page - 1 : page);
                 }), smallSettings);
             }
@@ -392,19 +413,22 @@ public final class ModelViewScreen extends Screen {
         graphics.fill(x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
 
         ModelAnalyser analyser = new ModelAnalyser();
-        BindTarget target = genBindTarget();
+        BindTarget target = genPreviewBindTarget();
         target.offsets().scale *= modelScale;
         String textureId = toggleCategoryButton.getValue() == Category.DISABLE ? disabledIdField.getValue() : "";
-        Set<String> hiddenNames = hiddenNameMap.getOrDefault(nameField.getValue(), Set.of());
-        List<BuiltModelRecord> modelRecords = captureRotatedEntity(analyser, target, minecraft.player);
-        List<BuiltModelRecord> textureRecords = modelRecords.stream().filter(record -> record.containsTextureId(textureId)).toList();
-        ModelAnalyser.applyDisableConfigs(modelRecords, target, textureId, hiddenNames);
+        Set<String> hiddenNames = hiddenNameMap.getOrDefault(targetNamespace + ":" + pathField.getValue(), Set.of());
+        List<ModelSnapshot> modelRecords = captureRotatedEntity(analyser, target, minecraft.player);
+        List<ModelSnapshot> textureRecords = modelRecords.stream().filter(record -> record.containsTextureId(textureId)).toList();
+        previewRenderConfig.setDisableConfigs(target.renderConfig().disableConfigs().stream()
+                .filter(config -> hiddenNames.contains(config.name())).toList());
+        ModelAnalyser.applyDisableConfigs(modelRecords, previewRenderConfig, textureId);
         computeFocusedPrimitives(analyser, modelRecords, textureRecords, graphics.mouseX(), graphics.mouseY());
-        renderCulledModels(graphics, analyser, target, modelRecords);
+        renderCulledModels(graphics, analyser, target.targetConfig(), modelRecords);
         renderFlattenedModels(graphics, analyser, textureRecords);
     }
 
-    private List<BuiltModelRecord> captureRotatedEntity(ModelAnalyser analyser, BindTarget target, LivingEntity entity) {
+    private List<ModelSnapshot> captureRotatedEntity(ModelAnalyser analyser, BindTarget target, LivingEntity entity) {
+        RealCameraAPI.setRenderInScreen(true);
         float entityBodyYaw = entity.yBodyRot;
         float entityYaw = entity.getYRot();
         float entityPitch = entity.getXRot();
@@ -415,7 +439,7 @@ public final class ModelViewScreen extends Screen {
         entity.setXRot((float) entityPitchSlider.getNumber());
         entity.yHeadRot = entity.getYRot();
         entity.yHeadRotO = entity.getYRot();
-        try {
+        try (var ignored = EMFCompat.preservePreview(entity)) {
             int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
             Quaternionf rotation = new Quaternionf().rotateX((float) Math.PI / 6 + xRot).rotateY((float) Math.PI / 6 + yRot).rotateZ((float) Math.PI);
             PoseStack modelPose = new PoseStack();
@@ -424,8 +448,9 @@ public final class ModelViewScreen extends Screen {
             modelPose.translate(modelX, modelY, 0);
             modelPose.rotate(rotation);
             modelPose.translate(0, -entity.getBbHeight() / 2.0f, 0);
-            return analyser.captureModel(minecraft, entity, 1.0f, modelPose, target);
+            return analyser.captureModel(minecraft, entity, 1.0f, modelPose, target.targetConfig(), target.offsets());
         } finally {
+            RealCameraAPI.setRenderInScreen(false);
             entity.yBodyRot = entityBodyYaw;
             entity.setYRot(entityYaw);
             entity.setXRot(entityPitch);
@@ -434,7 +459,7 @@ public final class ModelViewScreen extends Screen {
         }
     }
 
-    private void computeFocusedPrimitives(ModelAnalyser analyser, List<BuiltModelRecord> modelRecords, List<BuiltModelRecord> textureRecords, int mouseX, int mouseY) {
+    private void computeFocusedPrimitives(ModelAnalyser analyser, List<ModelSnapshot> modelRecords, List<ModelSnapshot> textureRecords, int mouseX, int mouseY) {
         if (toggleCategoryButton.getValue() == Category.DISABLE && selectionModeButton.getValue() == 2 && inModelViewArea(mouseX, mouseY))
             analyser.computeFocusedOnModel(modelRecords, mouseX - selectionRadius, mouseY - selectionRadius, mouseX + selectionRadius, mouseY + selectionRadius);
         if (inTextureViewArea(mouseX, mouseY)) {
@@ -447,7 +472,7 @@ public final class ModelViewScreen extends Screen {
         focusedTextureId = analyser.getFocusedTextureId();
     }
 
-    private void renderCulledModels(GuiGraphicsExtractor graphics, ModelAnalyser analyser, BindTarget target, List<BuiltModelRecord> modelRecords) {
+    private void renderCulledModels(GuiGraphicsExtractor graphics, ModelAnalyser analyser, TargetConfig config, List<ModelSnapshot> modelRecords) {
         int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
         GUIHelper.enableScissor(graphics, modelViewArea);
         float invScale = 1.0f / modelScale;
@@ -456,12 +481,12 @@ public final class ModelViewScreen extends Screen {
         modelTransform.translate(-(x1 + x2) / 2.0f, -(y1 + y2) / 2.0f, 0);
         GUIHelper.culledModels(graphics, modelRecords, modelScale, modelTransform, x1, y1, x2, y2);
         if (toggleCategoryButton.getValue() != Category.PREVIEW) analyser.drawFocusedInModelArea(graphics);
-        if (toggleCategoryButton.getValue() == Category.CONFIGS) analyser.drawBindTarget(graphics, target, modelScale);
+        if (toggleCategoryButton.getValue() == Category.CONFIGS) analyser.drawBindTarget(graphics, config, modelScale);
         else analyser.drawCameraDirections(graphics, modelScale);
         graphics.disableScissor();
     }
 
-    private void renderFlattenedModels(GuiGraphicsExtractor graphics, ModelAnalyser analyser, List<BuiltModelRecord> textureRecords) {
+    private void renderFlattenedModels(GuiGraphicsExtractor graphics, ModelAnalyser analyser, List<ModelSnapshot> textureRecords) {
         if (textureViewArea == null) return;
         int x1 = textureViewArea.left(), y1 = textureViewArea.top(), x2 = textureViewArea.right(), y2 = textureViewArea.bottom();
         GUIHelper.enableScissor(graphics, textureViewArea);
@@ -493,13 +518,13 @@ public final class ModelViewScreen extends Screen {
     }
 
     private void importBindTarget(Button button) {
-        String base64 = minecraft.keyboardHandler.getClipboard();
-        DataResult<BindTarget> result = ConfigCodec.fromCompressedBase64(base64);
+        String base64 = minecraft.keyboardHandler.getClipboard().strip();
+        DataResult<BindTarget> result = CodecDispatcher.fromCompressedBase64(base64);
         switch (result) {
             case DataResult.Success<BindTarget> success -> {
                 BindTarget target = success.value();
                 loadBindTarget(target);
-                button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("importSucceeded", LocUtil.literal("'" + target.name() + "'").withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GREEN)));
+                button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("importSucceeded", LocUtil.literal("'" + target.id().getPath() + "'").withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GREEN)));
             }
             case DataResult.Error<BindTarget> error -> {
                 String message = error.message();
@@ -510,7 +535,7 @@ public final class ModelViewScreen extends Screen {
 
     private void exportBindTarget(Button button) {
         BindTarget target = genBindTarget();
-        DataResult<String> result = ConfigCodec.toCompressedBase64(target);
+        DataResult<String> result = CodecDispatcher.toCompressedBase64(target);
         switch (result) {
             case DataResult.Success<String> success -> {
                 String base64 = success.value();
@@ -544,7 +569,7 @@ public final class ModelViewScreen extends Screen {
         disableModeButton.setValue(config.disableAll() ? 0 : 1);
         focusedRectWidget = null;
         rectWidgets.clear();
-        for (UVRectangle rect : config.rectangles()) rectWidgets.add(createRectWidget(rect));
+        for (var rect : config.rectangles()) rectWidgets.add(createRectWidget(rect));
         focusedRectWidgetNumberField.setMax(rectWidgets.size());
         focusedRectWidgetNumberField.setNumber(0);
         rectWidgetsSizeWidget.setMessage(LocUtil.literal(String.valueOf(rectWidgets.size())));
@@ -572,8 +597,10 @@ public final class ModelViewScreen extends Screen {
             button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
             return false;
         }
-        DisableConfig disableConfig = new DisableConfig(name, textureId, disableModeButton.getValue() == 0, rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
-        upsertDisableConfig(disableConfig);
+        DisableConfig draft = createDisableDraft();
+        int index = disableConfigIndex(name);
+        if (index < 0) disableConfigs.add(draft);
+        else disableConfigs.set(index, draft);
         return true;
     }
 
@@ -581,14 +608,16 @@ public final class ModelViewScreen extends Screen {
         return !disabledIdField.getValue().isBlank() && (disableModeButton.getValue() == 0 || !rectWidgets.isEmpty());
     }
 
-    private void upsertDisableConfig(DisableConfig disableConfig) {
+    private DisableConfig createDisableDraft() {
+        return new DisableConfig(disabledNameField.getValue(), disabledIdField.getValue(), disableModeButton.getValue() == 0,
+                rectWidgets.stream().map(UVRectangleWidget::toUVRectangle).toList());
+    }
+
+    private int disableConfigIndex(String name) {
         for (int i = 0; i < disableConfigs.size(); i++) {
-            if (disableConfigs.get(i).name().equals(disableConfig.name())) {
-                disableConfigs.set(i, disableConfig);
-                return;
-            }
+            if (disableConfigs.get(i).name().equals(name)) return i;
         }
-        disableConfigs.add(disableConfig);
+        return -1;
     }
 
     private String generateDisableConfigName(String textureId) {
@@ -631,33 +660,50 @@ public final class ModelViewScreen extends Screen {
     }
 
     private boolean disableConfigNameExists(String name) {
-        return disableConfigs.stream().anyMatch(disableConfig -> disableConfig.name().equals(name));
+        return disableConfigIndex(name) >= 0;
     }
 
-    private void loadAdjacentBindTarget(List<BindTarget> fixedTargetList, List<BindTarget> targetList, int deletedIndex) {
-        List<BindTarget> targets = new ArrayList<>(fixedTargetList);
-        targets.addAll(targetList);
-        if (targets.isEmpty()) loadBindTarget(BindTarget.blank("", ""));
-        else loadBindTarget(targets.get(Math.min(deletedIndex, targets.size() - 1)));
+    private List<BindTarget> visibleTargets() {
+        List<BindTarget> targets = new ArrayList<>();
+        for (var target : ConfigFile.bindTargets().all()) {
+            if (target.id().getNamespace().equals(LEGACY_TARGET.getNamespace())
+                    && (!ConfigFile.config().binding.legacyMode || !target.id().equals(LEGACY_TARGET))) continue;
+            if (!target.targetConfig().isEmpty()) targets.add(target);
+            else if (Objects.equals(target.id(), RealCameraCore.currentTarget())) targets.addFirst(target);
+        }
+        return targets;
+    }
+
+    private void loadAdjacentBindTarget(int deletedIndex) {
+        List<BindTarget> targets = visibleTargets();
+        loadBindTarget(targets.isEmpty() ? BindTarget.blank(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "new"))
+                : targets.get(Math.min(deletedIndex, targets.size() - 1)));
     }
 
     private void loadBindTarget(BindTarget target) {
-        if (target.isEmpty()) return;
-        nameField.setValue(target.name());
-        textureIdField.setValue(target.textureId());
+        targetNamespace = target.id().getNamespace();
+        pathField.setValue(target.id().getPath());
         priorityField.setNumber(target.priority());
-        depthField.setNumber(target.disablingDepth());
-        forwardUField.setNumber(target.targetConfig().forwardU());
-        forwardVField.setNumber(target.targetConfig().forwardV());
-        upwardUField.setNumber(target.targetConfig().upwardU());
-        upwardVField.setNumber(target.targetConfig().upwardV());
-        posUField.setNumber(target.targetConfig().posU());
-        posVField.setNumber(target.targetConfig().posV());
-        bindXButton.setValue(target.bindConfig().bindX() ? 0 : 1);
-        bindYButton.setValue(target.bindConfig().bindY() ? 0 : 1);
-        bindZButton.setValue(target.bindConfig().bindZ() ? 0 : 1);
-        bindRotButton.setValue(target.bindConfig().bindRotation() ? 0 : 1);
+        TargetConfig config = target.targetConfig();
+        hasTargetDefinition = !config.isEmpty();
+        pathField.setEditable(toggleCategoryButton.getValue() == Category.CONFIGS && hasTargetDefinition);
+        textureIdField.setValue(config.textureId());
+        textureIdField.setEditable(hasTargetDefinition);
+        for (var field : List.of(forwardUField, forwardVField, upwardUField, upwardVField, posUField, posVField)) {
+            field.active = hasTargetDefinition;
+        }
+        depthField.setNumber(target.renderConfig().disablingDepth);
+        forwardUField.setNumber(config.forwardU());
+        forwardVField.setNumber(config.forwardV());
+        upwardUField.setNumber(config.upwardU());
+        upwardVField.setNumber(config.upwardV());
+        posUField.setNumber(config.posU());
+        posVField.setNumber(config.posV());
         OffsetConfig offsets = target.offsets();
+        bindXButton.setValue(offsets.bindX ? 0 : 1);
+        bindYButton.setValue(offsets.bindY ? 0 : 1);
+        bindZButton.setValue(offsets.bindZ ? 0 : 1);
+        bindRotButton.setValue(offsets.bindRotation ? 0 : 1);
         scaleField.setNumber(offsets.scale);
         offsetXPair.setNumber(offsets.x);
         offsetYPair.setNumber(offsets.y);
@@ -666,15 +712,40 @@ public final class ModelViewScreen extends Screen {
         offsetYawPair.setNumber(offsets.yaw);
         offsetRollPair.setNumber(offsets.roll);
         disableConfigs.clear();
-        disableConfigs.addAll(target.disableConfigs());
+        disableConfigs.addAll(target.renderConfig().disableConfigs());
         clearDisableDraft();
     }
 
     private BindTarget genBindTarget() {
-        TargetConfig targetConfig = new TargetConfig(forwardUField.getNumber(), forwardVField.getNumber(), upwardUField.getNumber(), upwardVField.getNumber(), posUField.getNumber(), posVField.getNumber());
-        BindConfig bindConfig = new BindConfig(bindXButton.getValue() == 0, bindYButton.getValue() == 0, bindZButton.getValue() == 0, bindRotButton.getValue() == 0);
+        return genBindTarget(new ArrayList<>(disableConfigs));
+    }
+
+    // Preview edits to an existing entry without committing them on export or category changes.
+    private BindTarget genPreviewBindTarget() {
+        if (toggleCategoryButton.getValue() != Category.DISABLE || disabledIdField.getValue().isBlank())
+            return genBindTarget();
+        int index = disableConfigIndex(disabledNameField.getValue());
+        if (index < 0) return genBindTarget();
+        List<DisableConfig> preview = new ArrayList<>(disableConfigs);
+        preview.set(index, createDisableDraft());
+        return genBindTarget(preview);
+    }
+
+    private BindTarget genBindTarget(List<DisableConfig> configs) {
+        TargetConfig targetConfig = hasTargetDefinition ? new TargetConfig(textureIdField.getValue(), forwardUField.getNumber(), forwardVField.getNumber(), upwardUField.getNumber(), upwardVField.getNumber(), posUField.getNumber(), posVField.getNumber()) : TargetConfig.EMPTY;
         OffsetConfig offsets = new OffsetConfig(scaleField.getNumber(), offsetXPair.getNumber(), offsetYPair.getNumber(), offsetZPair.getNumber(), offsetPitchPair.getNumber(), offsetYawPair.getNumber(), offsetRollPair.getNumber());
-        return new BindTarget(nameField.getValue(), textureIdField.getValue(), priorityField.getNumber(), depthField.getNumber(), targetConfig, bindConfig, offsets, new ArrayList<>(disableConfigs));
+        offsets.bindX = bindXButton.getValue() == 0;
+        offsets.bindY = bindYButton.getValue() == 0;
+        offsets.bindZ = bindZButton.getValue() == 0;
+        offsets.bindRotation = bindRotButton.getValue() == 0;
+        Identifier id = draftId();
+        if (id == null) id = Identifier.fromNamespaceAndPath(targetNamespace, "new");
+        return new BindTarget(id, targetConfig, new RenderConfig(depthField.getNumber(), configs), offsets, priorityField.getNumber());
+    }
+
+    private @Nullable Identifier draftId() {
+        String path = pathField.getValue();
+        return Identifier.tryParse(targetNamespace + ":" + path);
     }
 
     private UVRectangleWidget addRectWidget(UVRectangleWidget rectWidget) {
@@ -731,12 +802,12 @@ public final class ModelViewScreen extends Screen {
         if (focusedPolyhedron.length == 0) return false;
         if (inModelViewArea(mouseX, mouseY) && toggleCategoryButton.getValue() == Category.CONFIGS) {
             float u = 0, v = 0;
-            for (VertexData vertex : focusedPolyhedron[0]) {
+            for (var vertex : focusedPolyhedron[0]) {
                 u += vertex.u();
                 v += vertex.v();
             }
-            u /= focusedPolyhedron[0].length;
-            v /= focusedPolyhedron[0].length;
+            u /= focusedPolyhedron[0].vertexCount();
+            v /= focusedPolyhedron[0].vertexCount();
             if (selectingButton.getValue() == 0) {
                 forwardUField.setNumber(u);
                 forwardVField.setNumber(v);
@@ -757,9 +828,9 @@ public final class ModelViewScreen extends Screen {
             }
             if (selectionModeButton.getValue() == 2) {
                 List<UVRectangleWidget> rectWidgets = new ArrayList<>();
-                for (VertexData[] primitive : focusedPolyhedron) {
+                for (var primitive : focusedPolyhedron) {
                     float uMin = 1f, vMin = 1f, uMax = 0, vMax = 0;
-                    for (VertexData vertex : primitive) {
+                    for (var vertex : primitive) {
                         if (vertex.u() < uMin) uMin = vertex.u();
                         if (vertex.v() < vMin) vMin = vertex.v();
                         if (vertex.u() > uMax) uMax = vertex.u();
@@ -785,8 +856,8 @@ public final class ModelViewScreen extends Screen {
                 rectWidgets.forEach(this::addRectWidget);
             } else {
                 float uMin = 1f, vMin = 1f, uMax = 0, vMax = 0;
-                for (VertexData[] primitive : focusedPolyhedron) {
-                    for (VertexData vertex : primitive) {
+                for (var primitive : focusedPolyhedron) {
+                    for (var vertex : primitive) {
                         if (vertex.u() < uMin) uMin = vertex.u();
                         if (vertex.v() < vMin) vMin = vertex.v();
                         if (vertex.u() > uMax) uMax = vertex.u();

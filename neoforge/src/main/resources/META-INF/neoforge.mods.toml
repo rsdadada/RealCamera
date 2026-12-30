@@ -8,7 +8,7 @@ modId = "realcamera"
 version = "${version}"
 displayName = "Real Camera"
 displayURL = "https://modrinth.com/mod/real-camera"
-logoFile = "icon.png"
+iconFile = "icon.png"
 credits = ""
 authors = "xTracr"
 # Display Test controls the display for your mod in the server connection screen
@@ -25,21 +25,21 @@ Make the camera more realistic in the first-person view.
 [[dependencies.realcamera]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.4,)"
+versionRange = "[26.4.0.0-beta,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.realcamera]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.4,27)"
+versionRange = "[26.4,26.5)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.realcamera]]
 modId = "cloth_config"
 type = "optional"
-versionRange = "[21.0,)"
+versionRange = "[26.4,)"
 ordering = "NONE"
 side = "CLIENT"
 [dependencies.realcamera.mc-publish]
