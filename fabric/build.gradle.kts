@@ -55,6 +55,7 @@ loom {
     mods {
         create(modId) {
             sourceSet(sourceSets.main.get())
+            sourceSet(commonProject.sourceSets.main.get())
         }
     }
 }
@@ -68,6 +69,7 @@ sourceSets {
 }
 
 tasks.processResources {
+    from(rootProject.file("LICENSE"))
     inputs.property("version", project.version)
     filesMatching("fabric.mod.json") {
         expand("version" to project.version)
@@ -96,8 +98,8 @@ publishing {
     publications {
         register<MavenPublication>("fabricJar") {
             artifactId = base.archivesName.get()
-            artifact(tasks.jar)
-            artifact(sourcesJarTask)
+            artifact(tasks.remapJar)
+            artifact(tasks.remapSourcesJar)
         }
     }
 }

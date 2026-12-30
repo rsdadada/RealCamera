@@ -18,6 +18,7 @@ public final class CompatibilityHelper {
     public static void initialize(PlatformHelper platformHelper) {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
+        if (isModLoaded("entity_model_features")) EMFCompat.initialize();
         if (isModLoaded("yes_steve_model")) YSMCompat.register();
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");

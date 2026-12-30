@@ -1,92 +1,78 @@
 package com.xtracr.realcamera.config.codec;
 
-import com.mojang.serialization.DataResult;
 import com.xtracr.realcamera.config.BindTarget;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.DecoderException;
-import io.netty.handler.codec.EncoderException;
-import it.unimi.dsi.fastutil.shorts.Short2ReferenceMap;
-import it.unimi.dsi.fastutil.shorts.Short2ReferenceOpenHashMap;
-import net.minecraft.network.codec.StreamCodec;
+import com.xtracr.realcamera.config.binding.OffsetConfig;
+import com.xtracr.realcamera.config.binding.RenderConfig;
+import com.xtracr.realcamera.config.binding.TargetConfig;
+import com.xtracr.realcamera.config.binding.UVRectangle;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.util.Base64;
-import java.util.Map;
-import java.util.zip.Deflater;
-import java.util.zip.DeflaterOutputStream;
-import java.util.zip.InflaterInputStream;
+import java.util.ArrayList;
+import java.util.List;
 
+/** The 710 wire format for versions without the seven- and eight-field StreamCodec overloads. */
 public final class ConfigCodec {
-    static final short CURRENT_VERSION = 703;
-    static final StreamCodec<ByteBuf, BindTarget> CODEC_703 = ConfigCodec703.CODEC;
-    static final Short2ReferenceMap<StreamCodec<ByteBuf, BindTarget>> CODECS = new Short2ReferenceOpenHashMap<>(Map.of(
-            CURRENT_VERSION, CODEC_703
-    ));
-
-    public static BindTarget readWithVersion(ByteBuf byteBuf) throws DecoderException, IllegalArgumentException {
-        short version = byteBuf.readShort();
-        StreamCodec<ByteBuf, BindTarget> serializer = CODECS.get(version);
-        if (serializer == null) throw new IllegalArgumentException("Incompatible version: " + toSemVer(version));
-        return serializer.decode(byteBuf);
+    static BindTarget decode(FriendlyByteBuf buffer) {
+        ResourceLocation id = ResourceLocation.parse(buffer.readUtf());
+        var target = new TargetConfig(buffer.readUtf(), buffer.readFloat(), buffer.readFloat(),
+                buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat());
+        var render = new RenderConfig(buffer.readFloat(), readDisables(buffer));
+        return new BindTarget(id, target, render, readOffsets(buffer), buffer.readVarInt());
     }
 
-    public static void writeWithVersion(ByteBuf byteBuf, BindTarget bindTarget) throws EncoderException {
-        byteBuf.writeShort(CURRENT_VERSION);
-        CODEC_703.encode(byteBuf, bindTarget);
+    static OffsetConfig readOffsets(FriendlyByteBuf buffer) {
+        int flags = buffer.readByte();
+        var offsets = new OffsetConfig(buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
+                buffer.readFloat(), buffer.readFloat(), buffer.readFloat());
+        offsets.bindX = (flags & 1) != 0;
+        offsets.bindY = (flags & 2) != 0;
+        offsets.bindZ = (flags & 4) != 0;
+        offsets.bindRotation = (flags & 8) != 0;
+        return offsets;
     }
 
-    public static DataResult<BindTarget> fromCompressedBase64(String base64) {
-        ByteBuf byteBuf = null;
-        try {
-            byte[] compressed = Base64.getDecoder().decode(base64);
-            InflaterInputStream inflaterStream = new InflaterInputStream(new ByteArrayInputStream(compressed));
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int length;
-            while ((length = inflaterStream.read(buffer)) > 0) {
-                outputStream.write(buffer, 0, length);
+    static List<RenderConfig.DisableConfig> readDisables(FriendlyByteBuf buffer) {
+        int count = buffer.readVarInt();
+        var disables = new ArrayList<RenderConfig.DisableConfig>();
+        for (int i = 0; i < count; i++) {
+            String name = buffer.readUtf();
+            String texture = buffer.readUtf();
+            boolean all = buffer.readBoolean();
+            int size = buffer.readVarInt();
+            var rectangles = new ArrayList<UVRectangle>();
+            for (int j = 0; j < size; j++) {
+                rectangles.add(new UVRectangle(buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
             }
-            byte[] bytes = outputStream.toByteArray();
-            byteBuf = Unpooled.wrappedBuffer(bytes);
-            BindTarget target = readWithVersion(byteBuf);
-            if (target.isEmpty()) return DataResult.error(() -> "Invalid config format");
-            return DataResult.success(target);
-        } catch (Exception e) {
-            return DataResult.error(() -> {
-                String message = e.getClass().getSimpleName();
-                if (e instanceof IllegalArgumentException) message += ": " + e.getMessage();
-                return message;
-            });
-        } finally {
-            if (byteBuf != null) byteBuf.release();
+            disables.add(new RenderConfig.DisableConfig(name, texture, all, rectangles));
         }
+        return disables;
     }
 
-    public static DataResult<String> toCompressedBase64(BindTarget bindTarget) {
-        ByteBuf byteBuf = Unpooled.buffer();
-        try {
-            writeWithVersion(byteBuf, bindTarget);
-            byte[] bytes = new byte[byteBuf.readableBytes()];
-            byteBuf.getBytes(byteBuf.readerIndex(), bytes);
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            try (DeflaterOutputStream deflaterStream = new DeflaterOutputStream(outputStream, new Deflater(Deflater.BEST_COMPRESSION))) {
-                deflaterStream.write(bytes);
+    static void encode(FriendlyByteBuf buffer, BindTarget target) {
+        buffer.writeUtf(target.id().toString());
+        var config = target.targetConfig();
+        buffer.writeUtf(config.textureId());
+        buffer.writeFloat(config.forwardU()).writeFloat(config.forwardV());
+        buffer.writeFloat(config.upwardU()).writeFloat(config.upwardV());
+        buffer.writeFloat(config.posU()).writeFloat(config.posV());
+        var render = target.renderConfig();
+        buffer.writeFloat(render.disablingDepth);
+        buffer.writeVarInt(render.disableConfigs().size());
+        for (var disable : render.disableConfigs()) {
+            buffer.writeUtf(disable.name());
+            buffer.writeUtf(disable.textureId());
+            buffer.writeBoolean(disable.disableAll());
+            buffer.writeVarInt(disable.rectangles().size());
+            for (var rect : disable.rectangles()) {
+                buffer.writeFloat(rect.uMin()).writeFloat(rect.vMin()).writeFloat(rect.uMax()).writeFloat(rect.vMax());
             }
-            String base64 = Base64.getEncoder().encodeToString(outputStream.toByteArray());
-            return DataResult.success(base64);
-        } catch (Exception e) {
-            return DataResult.error(() -> e.getClass().getSimpleName() + ": " + e.getMessage());
-        } finally {
-            byteBuf.release();
         }
-    }
-
-    private static String toSemVer(short version) {
-        int major = version / 10000;
-        int minor = version % 10000 / 100;
-        int patch = version % 100;
-        return major + "." + minor + "." + patch;
+        var offsets = target.offsets();
+        buffer.writeByte((offsets.bindX ? 1 : 0) | (offsets.bindY ? 2 : 0)
+                | (offsets.bindZ ? 4 : 0) | (offsets.bindRotation ? 8 : 0));
+        buffer.writeFloat(offsets.scale).writeFloat(offsets.x).writeFloat(offsets.y).writeFloat(offsets.z);
+        buffer.writeFloat(offsets.pitch).writeFloat(offsets.yaw).writeFloat(offsets.roll);
+        buffer.writeVarInt(target.priority());
     }
 }

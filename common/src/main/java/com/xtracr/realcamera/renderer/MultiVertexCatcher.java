@@ -12,14 +12,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.SequencedMap;
-import java.util.function.Consumer;
 
 public interface MultiVertexCatcher extends MultiBufferSource {
     static MultiVertexCatcher create() {
         return new MeshCatcher();
     }
 
-    void forEachBuffer(Consumer<BuiltIterableBuffer> consumer);
+    Iterable<IdentifiedVertexBuffer> collectBuffers();
 
     void clear();
 
@@ -38,20 +37,21 @@ public interface MultiVertexCatcher extends MultiBufferSource {
                 endBatch(renderType, bufferBuilder);
             }
             ByteBufferBuilderPool bufferPool = bufferPools.computeIfAbsent(renderType, type -> new ByteBufferBuilderPool(type.bufferSize()));
-            bufferBuilder = new BufferBuilder(bufferPool.getBuffer(), renderType.mode(), renderType.format());
+            bufferBuilder = CaptureBuffer.create(bufferPool.getBuffer(), renderType);
             startedBuilders.put(renderType, bufferBuilder);
             return bufferBuilder;
         }
 
         @Override
-        public void forEachBuffer(Consumer<BuiltIterableBuffer> consumer) {
+        public Iterable<IdentifiedVertexBuffer> collectBuffers() {
             endBatch();
-            caughtMeshes.forEach((meshData, renderType) ->
-                consumer.accept(BuiltIterableBuffer.buildFrom(renderType, meshData)));
+            return () -> caughtMeshes.entrySet().stream()
+                    .map(entry -> IdentifiedVertexBuffer.create(entry.getValue(), entry.getKey())).iterator();
         }
 
         @Override
         public void clear() {
+            startedBuilders.clear();
             caughtMeshes.keySet().forEach(MeshData::close);
             caughtMeshes.clear();
             bufferPools.values().forEach(ByteBufferBuilderPool::release);
@@ -59,7 +59,7 @@ public interface MultiVertexCatcher extends MultiBufferSource {
 
         @Override
         public void endBatch() {
-            for(RenderType renderType : bufferPools.keySet()) {
+            for (RenderType renderType : bufferPools.keySet()) {
                 endBatch(renderType);
             }
         }
