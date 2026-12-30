@@ -18,9 +18,6 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".MixinIrisShadowRenderer"))
             return present(target) && present("traben.entity_model_features.utils.EMFEntity")
                     && present("com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod");
-        if (mixin.endsWith(".MixinYsmVehicleRenderer"))
-            return present(target) && present("traben.entity_texture_features.features.state.HoldsETFRenderState");
-        if (mixin.contains(".MixinYsm")) return present(target);
         return true;
     }
 

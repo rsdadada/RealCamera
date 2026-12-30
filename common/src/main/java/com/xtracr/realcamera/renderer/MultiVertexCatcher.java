@@ -16,13 +16,10 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
 public final class MultiVertexCatcher implements AutoCloseable {
-    private static final ThreadLocal<MultiBufferSource.BufferSource> DIRECT = new ThreadLocal<>();
-    private static boolean captureDirect;
     private final ModelFeatureRenderer modelRenderer = new ModelFeatureRenderer();
     private final SubmitNodeStorage storage = new SubmitNodeStorage();
     private final SubmitNodeCollector capture = new RoutingSubmitCollector(storage, storage);
@@ -73,33 +70,16 @@ public final class MultiVertexCatcher implements AutoCloseable {
         }
     }
 
-    public static void enableDirectCapture() {
-        captureDirect = true;
-    }
-
-    public static MultiBufferSource.@Nullable BufferSource directBuffer() {
-        return DIRECT.get();
-    }
-
     public void submit(EntityRenderDispatcher dispatcher, Entity entity, EntityRenderState state, PoseStack poseStack) {
         clear();
         submit(dispatcher, entity, state, poseStack, capture);
     }
 
-    // OpenYSM uses an immediate buffer instead of the collector. Scope it to this
-    // submission, including nested renders, without touching the live world buffer.
     public void submit(EntityRenderDispatcher dispatcher, Entity entity, EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
         // EMF also evaluates a provisional pose during submission. The real pose is
         // applied later by ModelFeatureRenderer and must begin at the same frame.
-        var previous = captureDirect ? DIRECT.get() : null;
-        if (captureDirect) DIRECT.set(meshCatcher);
         try (var ignored = EMFCompat.preserve(entity)) {
             dispatcher.submit(state, new CameraRenderState(), 0, 0, 0, poseStack, collector);
-        } finally {
-            if (captureDirect) {
-                if (previous == null) DIRECT.remove();
-                else DIRECT.set(previous);
-            }
         }
     }
 
