@@ -1,6 +1,7 @@
 package com.xtracr.realcamera.renderer;
 
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.xtracr.realcamera.util.RenderTypeCache;
 import net.minecraft.client.renderer.RenderType;
 
 /**
@@ -8,18 +9,23 @@ import net.minecraft.client.renderer.RenderType;
  * existing skin mods can alias it for both binding and head masking.
  */
 public abstract class BuiltIterableBuffer extends IterableVertexBuffer implements IdentifiedGeometry {
-    private final RenderType renderType;
+    private final RenderTypeCache.PrimitiveLayoutKey layout;
     private final String textureId;
 
-    BuiltIterableBuffer(RenderType renderType, String textureId, MeshData meshData) {
+    BuiltIterableBuffer(RenderType renderType, RenderedBuffer meshData, int ordinal) {
         super(meshData);
-        this.renderType = renderType;
-        this.textureId = textureId;
+        var state = meshData.drawState();
+        this.layout = new RenderTypeCache.PrimitiveLayoutKey(renderType, state.format(), state.mode(), state.vertexCount(), ordinal);
+        this.textureId = RenderTypeCache.getTextureId(renderType);
+    }
+
+    public RenderTypeCache.PrimitiveLayoutKey layout() {
+        return layout;
     }
 
     @Override
     public RenderType renderType() {
-        return renderType;
+        return layout.renderType();
     }
 
     @Override

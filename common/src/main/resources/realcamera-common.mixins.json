@@ -18,6 +18,9 @@
     "MixinLocalPlayer",
     "MixinPlayerRenderer",
     "MixinStuckInBodyLayer",
+    "accessor.CompositeRenderTypeAccessor",
+    "accessor.CompositeStateAccessor",
+    "accessor.EmptyTextureStateShardAccessor",
     "accessor.GameRendererAccessor",
     "accessor.PlayerRendererAccessor"
   ],

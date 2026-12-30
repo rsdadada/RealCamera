@@ -2,6 +2,7 @@ package com.xtracr.realcamera;
 
 import com.xtracr.realcamera.config.ConfigScreen;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -12,13 +13,14 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 import java.util.Map;
 
-@Mod(value = RealCamera.MOD_ID, dist = Dist.CLIENT)
+@Mod(RealCamera.MOD_ID)
 public final class RealCameraNeoForge implements RealCamera {
     private final ModContainer modContainer;
     private final Map<String, String> modIdMap = Map.of("cloth-config", "cloth_config");
 
     public RealCameraNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         this.modContainer = modContainer;
+        if (FMLEnvironment.dist != Dist.CLIENT) return;
         modEventBus.addListener(this::clientSetup);
         modEventBus.addListener(this::onKeyRegister);
     }

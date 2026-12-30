@@ -27,7 +27,7 @@ public final class ConfigDecoder703 {
     }
 
     public static ResourceLocation legacyId(String name) {
-        if ("LEGACY_MODE".equals(name)) return ResourceLocation.fromNamespaceAndPath("legacy", "head");
+        if ("LEGACY_MODE".equals(name)) return new ResourceLocation("legacy", "head");
         ResourceLocation id = ResourceLocation.tryParse(RealCamera.MOD_ID + ":" + name);
         // Reserve the encoded prefix so a literal old name cannot collide with an encoded one.
         if (id != null && !name.startsWith("imported_") && BindTargetStore.canPersist(id)) return id;
@@ -37,6 +37,6 @@ public final class ConfigDecoder703 {
             if (i > 0) path.append('/');
             path.append(hex, i, Math.min(i + 220, hex.length()));
         }
-        return ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, path.toString());
+        return new ResourceLocation(RealCamera.MOD_ID, path.toString());
     }
 }

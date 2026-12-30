@@ -10,7 +10,6 @@ import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.util.CrosshairUtil;
 import com.xtracr.realcamera.util.RaycastUtil;
 import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -42,7 +41,7 @@ public abstract class MixinGameRenderer {
         if (!ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
             double interactionRange = Math.max(minecraft.player.blockInteractionRange(), minecraft.player.entityInteractionRange());
             Entity cameraEntity = minecraft.getCameraEntity();
-            float partialTicks = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+            float partialTicks = minecraft.getFrameTime();
             Pair<Vec3, Vec3> fromAndTo = RaycastUtil.getFromAndTo(cameraEntity, interactionRange * interactionRange, partialTicks);
             Vec3 newFrom = fromAndTo.getFirst();
             Vec3 newTo = fromAndTo.getSecond();
@@ -56,9 +55,9 @@ public abstract class MixinGameRenderer {
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"))
-    private void realcamera$atCameraSetup(DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void realcamera$atCameraSetup(float partialTicks, long finishTimeNano, CallbackInfo ci) {
         Entity entity = minecraft.getCameraEntity();
-        float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(entity == null || !minecraft.level.tickRateManager().isEntityFrozen(entity));
+        if (entity != null && minecraft.level.tickRateManager().isEntityFrozen(entity)) partialTicks = 1.0F;
         CompatibilityHelper.NEA_setDeltaTick(partialTicks);
         RealCameraCore.initialize(minecraft);
         if (RealCameraCore.isActive() && !ConfigFile.config().isClassic) {
@@ -69,7 +68,7 @@ public abstract class MixinGameRenderer {
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareCullFrustum(Lnet/minecraft/world/phys/Vec3;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
-    private void realcamera$atPrepareCullFrustum(DeltaTracker deltaTracker, CallbackInfo ci, @Local(ordinal = 1) Matrix4f modelView) {
+    private void realcamera$atPrepareCullFrustum(float partialTicks, long finishTimeNano, CallbackInfo ci, @Local(ordinal = 1) Matrix4f modelView) {
         if (RealCameraCore.isActive()) {
             modelView.rotateLocalZ(RealCameraCore.getRoll(0) * (float) (Math.PI / 180.0));
         }

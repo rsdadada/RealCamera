@@ -38,10 +38,10 @@ public class GUIHelper {
             y1 = o;
         }
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
-        buffer.addVertex(matrix4f, x0, y0, z).setColor(argb);
-        buffer.addVertex(matrix4f, x0, y1, z).setColor(argb);
-        buffer.addVertex(matrix4f, x1, y1, z).setColor(argb);
-        buffer.addVertex(matrix4f, x1, y0, z).setColor(argb);
+        buffer.vertex(matrix4f, x0, y0, z).color(argb).endVertex();
+        buffer.vertex(matrix4f, x0, y1, z).color(argb).endVertex();
+        buffer.vertex(matrix4f, x1, y1, z).color(argb).endVertex();
+        buffer.vertex(matrix4f, x1, y0, z).color(argb).endVertex();
         graphics.flush();
     }
 
@@ -63,15 +63,15 @@ public class GUIHelper {
         for (int i = 0; i < 4; i++) {
             int index = Math.min(count - 1, i);
             var vertex = primitive.vertex(reverse ? count - 1 - index : index);
-            buffer.addVertex(vertex.x(), vertex.y(), z).setColor(argb);
+            buffer.vertex(vertex.x(), vertex.y(), z).color(argb).endVertex();
         }
         graphics.flush();
     }
 
     public static void vector(GuiGraphics graphics, Vec3 start, Vec3 vector, float z, int argb) {
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.lines());
-        buffer.addVertex((float) start.x, (float) start.y, z).setColor(argb).setNormal((float) vector.x, (float) vector.y, 0);
-        buffer.addVertex((float) (start.x + vector.x), (float) (start.y + vector.y), z).setColor(argb).setNormal((float) vector.x, (float) vector.y, 0);
+        buffer.vertex((float) start.x, (float) start.y, z).color(argb).normal((float) vector.x, (float) vector.y, 0).endVertex();
+        buffer.vertex((float) (start.x + vector.x), (float) (start.y + vector.y), z).color(argb).normal((float) vector.x, (float) vector.y, 0).endVertex();
         graphics.flush();
     }
 
@@ -104,7 +104,8 @@ public class GUIHelper {
             Vector3f position = new Vector3f();
             for (VertexData vertex : record) {
                 position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
-                buffer.addVertex(position.x(), position.y(), 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
+                buffer.vertex(position.x(), position.y(), 0).color(vertex.argb()).uv(vertex.u(), vertex.v())
+                        .overlayCoords(vertex.overlay()).uv2(vertex.light()).normal(0, 0, 1).endVertex();
             }
         });
         graphics.flush();

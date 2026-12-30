@@ -55,7 +55,7 @@ public final class BindingContext {
     }
 
     public BindingResult result(String path, ReferenceFrame frame) {
-        return new BindingResult(ResourceLocation.fromNamespaceAndPath(namespace, path), frame);
+        return new BindingResult(new ResourceLocation(namespace, path), frame);
     }
 
     public record Target(String path, TargetConfig config) {

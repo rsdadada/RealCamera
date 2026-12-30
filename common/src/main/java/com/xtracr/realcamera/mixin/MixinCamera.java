@@ -97,7 +97,7 @@ public abstract class MixinCamera {
     }
 
     @Shadow
-    protected abstract void move(float f, float g, float h);
+    protected abstract void move(double f, double g, double h);
 
     @Shadow
     protected abstract void setRotation(float f, float g);
