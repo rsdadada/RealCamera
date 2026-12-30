@@ -57,7 +57,8 @@ public abstract class MixinGameRenderer {
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"))
     private void realcamera$atCameraSetup(DeltaTracker deltaTracker, CallbackInfo ci) {
-        final float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(true);
+        Entity entity = minecraft.getCameraEntity();
+        float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(entity == null || !minecraft.level.tickRateManager().isEntityFrozen(entity));
         CompatibilityHelper.NEA_setDeltaTick(partialTicks);
         RealCameraCore.initialize(minecraft);
         if (RealCameraCore.isActive() && !ConfigFile.config().isClassic) {

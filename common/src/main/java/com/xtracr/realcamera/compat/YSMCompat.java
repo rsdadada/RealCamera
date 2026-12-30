@@ -1,28 +1,26 @@
 package com.xtracr.realcamera.compat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.xtracr.realcamera.api.BindResult;
+import com.xtracr.realcamera.RealCamera;
+import com.xtracr.realcamera.api.BindingContext;
+import com.xtracr.realcamera.api.BindingResult;
 import com.xtracr.realcamera.api.RealCameraAPI;
-import com.xtracr.realcamera.config.BindTarget;
-import com.xtracr.realcamera.config.ConfigFile;
-import com.xtracr.realcamera.renderer.BuiltIterableBuffer;
 import com.xtracr.realcamera.renderer.MultiVertexCatcher;
-import com.xtracr.realcamera.renderer.state.VertexData;
+import com.xtracr.realcamera.util.LookupContext;
+import com.xtracr.realcamera.util.LookupContext.LookupMode;
+import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public final class YSMCompat {
-    private static final Map<BindTarget, BindResult> RESULT_MAP = new HashMap<>();
     private static final TransformedVertexRecorder[] TRANSFORMED_RECORDERS = new TransformedVertexRecorder[4];
-    private static BindResult bindResult = BindResult.EMPTY;
 
     static {
         final float pitch = 1.9106332f, yaw = 2.0943951f;
@@ -33,31 +31,35 @@ public final class YSMCompat {
     }
 
     public static void register() {
-        RealCameraAPI.registerFunction(-100, YSMCompat::computeBindResult);
+        // This workaround solves the same UV paths as ordinary capture, using extra directions.
+        RealCameraAPI.register(RealCamera.MOD_ID, -100, YSMCompat::computeResult);
     }
 
-    private static BindResult computeBindResult(Minecraft client, float partialTicks) {
-        RESULT_MAP.clear();
-        bindResult = BindResult.EMPTY;
-        Entity entity = client.getCameraEntity();
+    private static @Nullable BindingResult computeResult(BindingContext context) {
+        Minecraft client = context.client();
+        float partialTicks = context.partialTicks();
+        // Accumulate each path across capture directions and both lookup phases.
+        Map<String, LookupContext> lookups = new HashMap<>();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        float yRot = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
+        var entity = client.getCameraEntity();
         int light = dispatcher.getPackedLightCoords(entity, partialTicks);
         PoseStack poseStack = new PoseStack();
-        for (TransformedVertexRecorder recorder : TRANSFORMED_RECORDERS) {
+        for (var recorder : TRANSFORMED_RECORDERS) {
             poseStack.pushPose();
             poseStack.mulPose(recorder.matrix4f.invert(new Matrix4f()));
             recorder.vertexCatcher.clear();
-            dispatcher.render(entity, 0, 0, 0, yRot, partialTicks, poseStack, recorder.vertexCatcher, light);
-            recorder.vertexCatcher.forEachBuffer(recorder::computeBindResultInCache);
+            try (var ignored = EMFCompat.preserve(entity)) {
+                dispatcher.render(entity, 0, 0, 0, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks, poseStack, recorder.vertexCatcher, light);
+            }
+            BindingResult result = recorder.findResult(context, lookups, LookupMode.CACHE_ONLY);
             poseStack.popPose();
-            if (bindResult.available()) return bindResult;
+            if (result != null) return result;
         }
-        for (TransformedVertexRecorder recorder : TRANSFORMED_RECORDERS) {
-            recorder.vertexCatcher.forEachBuffer(recorder::computeBindResult);
-            if (bindResult.available()) return bindResult;
+        for (var recorder : TRANSFORMED_RECORDERS) {
+            BindingResult result = recorder.findResult(context, lookups, LookupMode.SCAN_ONLY);
+            if (result != null) return result;
         }
-        return BindResult.EMPTY;
+        return null;
     }
 
     private static final class TransformedVertexRecorder {
@@ -71,49 +73,16 @@ public final class YSMCompat {
             return this;
         }
 
-        public void computeBindResultInCache(BuiltIterableBuffer builtBuffer) {
-            if (bindResult.available()) return;
-            for (BindTarget target : ConfigFile.config().getBindTargetList(builtBuffer.textureId())) {
-                BindResult result = RESULT_MAP.computeIfAbsent(target, BindResult::new);
-                BindTarget.TargetConfig config = target.targetConfig();
-                VertexData.UV posUV = new VertexData.UV(config.posU(), config.posV());
-                VertexData.UV forwardUV = new VertexData.UV(config.forwardU(), config.forwardV());
-                VertexData.UV upwardUV = new VertexData.UV(config.upwardU(), config.upwardV());
-                if (result.getPosition() != Vec3.ZERO) posUV = null;
-                if (result.getForward() != Vec3.ZERO) forwardUV = null;
-                if (result.getUpward() != Vec3.ZERO) upwardUV = null;
-                VertexData[][] primitives = builtBuffer.findPrimitivesInCache(new VertexData.UV[]{posUV, forwardUV, upwardUV});
-                if (primitives[0] != null)
-                    result.setPosition(new Vec3(VertexData.position(primitives[0], config.posU(), config.posV()).toVector3f().mulPosition(matrix4f)));
-                if (primitives[1] != null)
-                    result.setForward(new Vec3(VertexData.normal(primitives[1]).toVector3f().mul(matrix3f)));
-                if (primitives[2] != null)
-                    result.setUpward(new Vec3(VertexData.normal(primitives[2]).toVector3f().mul(matrix3f)));
-                if (!result.available()) continue;
-                bindResult = result;
-                return;
+        private @Nullable BindingResult findResult(BindingContext context, Map<String, LookupContext> lookups, LookupMode mode) {
+            for (var buffer : vertexCatcher.collectBuffers()) {
+                for (var target : context.targets(buffer.textureId())) {
+                    LookupContext lookup = lookups.computeIfAbsent(target.path(), unused -> new LookupContext(target.config()));
+                    lookup.find(buffer, mode, matrix4f, matrix3f);
+                    ReferenceFrame frame = lookup.tryBuild();
+                    if (frame != null) return context.result(target.path(), frame);
+                }
             }
-        }
-
-        public void computeBindResult(BuiltIterableBuffer builtBuffer) {
-            if (bindResult.available()) return;
-            for (BindTarget target : ConfigFile.config().getBindTargetList(builtBuffer.textureId())) {
-                BindResult result = RESULT_MAP.computeIfAbsent(target, BindResult::new);
-                BindTarget.TargetConfig config = target.targetConfig();
-                VertexData.UV posUV = result.getPosition() == Vec3.ZERO ? new VertexData.UV(config.posU(), config.posV()) : null;
-                VertexData.UV forwardUV = result.getForward() == Vec3.ZERO ? new VertexData.UV(config.forwardU(), config.forwardV()) : null;
-                VertexData.UV upwardUV = result.getUpward() == Vec3.ZERO ? new VertexData.UV(config.upwardU(), config.upwardV()) : null;
-                VertexData[][] primitives = builtBuffer.findPrimitives(new VertexData.UV[]{posUV, forwardUV, upwardUV});
-                if (primitives[0] != null)
-                    result.setPosition(new Vec3(VertexData.position(primitives[0], config.posU(), config.posV()).toVector3f().mulPosition(matrix4f)));
-                if (primitives[1] != null)
-                    result.setForward(new Vec3(VertexData.normal(primitives[1]).toVector3f().mul(matrix3f)));
-                if (primitives[2] != null)
-                    result.setUpward(new Vec3(VertexData.normal(primitives[2]).toVector3f().mul(matrix3f)));
-                if (!result.available()) continue;
-                bindResult = result;
-                return;
-            }
+            return null;
         }
     }
 }

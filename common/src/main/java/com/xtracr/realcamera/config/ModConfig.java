@@ -1,13 +1,12 @@
 package com.xtracr.realcamera.config;
 
+import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.xtracr.realcamera.RealCameraCore;
+import com.xtracr.realcamera.config.binding.OffsetConfig;
 import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.IntStream;
 
 public final class ModConfig {
     public static final double MIN_OFFSET_D = -1.0, MAX_OFFSET_D = 1.0;
@@ -31,7 +30,7 @@ public final class ModConfig {
         else binding.adjustOffset = !binding.adjustOffset;
     }
 
-    public void adjustOffsetX(int count) {
+    public void adjustOffsetX(int count, @Nullable OffsetConfig offsets) {
         if (isClassic) {
             switch (classic.adjustMode) {
                 case CENTER -> classic.centerX += count * adjustStep;
@@ -39,15 +38,14 @@ public final class ModConfig {
                 default -> classic.cameraX += count * adjustStep;
             }
             classic.clamp();
-        } else {
-            BindTarget target = RealCameraCore.currentTarget();
-            if (binding.adjustOffset) target.offsets().x += count * (float) adjustStep;
-            else target.offsets().roll += count * 100 * (float) adjustStep;
-            target.offsets().clamp();
+        } else if (offsets != null) {
+            if (binding.adjustOffset) offsets.x += count * (float) adjustStep;
+            else offsets.roll += count * 100 * (float) adjustStep;
+            offsets.clamp();
         }
     }
 
-    public void adjustOffsetY(int count) {
+    public void adjustOffsetY(int count, @Nullable OffsetConfig offsets) {
         if (isClassic) {
             switch (classic.adjustMode) {
                 case CENTER -> classic.centerY += count * adjustStep;
@@ -55,15 +53,14 @@ public final class ModConfig {
                 default -> classic.cameraY += count * adjustStep;
             }
             classic.clamp();
-        } else {
-            BindTarget target = RealCameraCore.currentTarget();
-            if (binding.adjustOffset) target.offsets().y += count * (float) adjustStep;
-            else target.offsets().yaw += count * 100 * (float) adjustStep;
-            target.offsets().clamp();
+        } else if (offsets != null) {
+            if (binding.adjustOffset) offsets.y += count * (float) adjustStep;
+            else offsets.yaw += count * 100 * (float) adjustStep;
+            offsets.clamp();
         }
     }
 
-    public void adjustOffsetZ(int count) {
+    public void adjustOffsetZ(int count, @Nullable OffsetConfig offsets) {
         if (isClassic) {
             switch (classic.adjustMode) {
                 case CENTER -> classic.centerZ += count * adjustStep;
@@ -71,11 +68,10 @@ public final class ModConfig {
                 default -> classic.cameraZ += count * adjustStep;
             }
             classic.clamp();
-        } else {
-            BindTarget target = RealCameraCore.currentTarget();
-            if (binding.adjustOffset) target.offsets().z += count * (float) adjustStep;
-            else target.offsets().pitch += count * 100 * (float) adjustStep;
-            target.offsets().clamp();
+        } else if (offsets != null) {
+            if (binding.adjustOffset) offsets.z += count * (float) adjustStep;
+            else offsets.pitch += count * 100 * (float) adjustStep;
+            offsets.clamp();
         }
     }
 
@@ -115,35 +111,12 @@ public final class ModConfig {
         return classic.roll;
     }
 
-    public List<BindTarget> getBindTargetList(String textureId) {
-        int activeConfigIndex = binding.activeConfigIndex;
-        List<BindTarget> matchedTargets = binding.targetList.stream().filter(target -> textureId.contains(target.textureId())).toList();
-        if (activeConfigIndex <= 0 || matchedTargets.isEmpty()) return matchedTargets;
-        return List.of(matchedTargets.get(Math.clamp(activeConfigIndex - 1, 0, matchedTargets.size() - 1)));
-    }
-
-    public void putBindTarget(BindTarget target) {
-        if (target.isEmpty()) return;
-        List<BindTarget> fixedList = binding.fixedTargetList;
-        for (int i = 0, size = fixedList.size(); i < size; i++) {
-            if (fixedList.get(i).name().equals(target.name())) {
-                fixedList.set(i, target);
-                return;
-            }
-        }
-        List<BindTarget> list = binding.targetList;
-        IntStream.range(0, list.size())
-                .filter(i -> list.get(i).name().equals(target.name()))
-                .findAny()
-                .ifPresentOrElse(i -> list.set(i, target), () -> list.add(target));
-        list.sort(Comparator.comparingInt(t -> -t.priority()));
-    }
-
     public static class Classic {
         public AdjustMode adjustMode = AdjustMode.CAMERA;
         public boolean disableWhenSneaking = false;
         public boolean disableWhenSwimming = false;
-        public int outTick = 13;
+        @SerializedName(value = "exitTick", alternate = "outTick")
+        public int exitTick = 13;
         public double scale = 8.0;
         public double cameraX = -0.5;
         public double cameraY = 0.04;
@@ -157,7 +130,7 @@ public final class ModConfig {
 
         private void clamp() {
             if (adjustMode == null) adjustMode = AdjustMode.CAMERA;
-            outTick = Mth.clamp(outTick, 0, 40);
+            exitTick = Mth.clamp(exitTick, 0, 40);
             scale = Mth.clamp(scale, 0.0, 64.0);
             cameraX = Mth.clamp(cameraX, MIN_OFFSET_D, MAX_OFFSET_D);
             cameraY = Mth.clamp(cameraY, MIN_OFFSET_D, MAX_OFFSET_D);
@@ -188,18 +161,18 @@ public final class ModConfig {
         public boolean adjustOffset = true;
         public boolean hideFailureMessage = false;
         public boolean renderStuckObjects = true;
-        public boolean disableWhenCrawling = false;
         public boolean disableWhenSneaking = false;
         public boolean disableWhenSwimming = false;
-        public int outTick = 13;
+        public boolean disableWhenCrawling = false;
+        public boolean disableWhenFlying = false;
+        @SerializedName(value = "exitTick", alternate = "outTick")
+        public int exitTick = 13;
         public int bindResultRetentionFrames = 2;
         public int activeConfigIndex = 0;
         public double displacementSmoothFactor = 0.4;
         public double rotationSmoothFactor = 0.4;
         public List<String> disableMainFeatureItems = List.of();
         public List<String> disableRenderItems = DEFAULT_DISABLE_RENDER_ITEMS;
-        public List<BindTarget> fixedTargetList = new ArrayList<>();
-        public List<BindTarget> targetList = new ArrayList<>(BindTarget.DEFAULT_TARGETS);
 
         private void clamp() {
             try {
@@ -207,20 +180,13 @@ public final class ModConfig {
             } catch (Exception e) {
                 screenModifierKey = InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_LALT).getName();
             }
-            outTick = Mth.clamp(outTick, 0, 40);
+            exitTick = Mth.clamp(exitTick, 0, 40);
             bindResultRetentionFrames = Math.max(bindResultRetentionFrames, 0);
             activeConfigIndex = Math.max(activeConfigIndex, 0);
-            displacementSmoothFactor = Mth.clamp(displacementSmoothFactor, 0.0, 1.0);
-            rotationSmoothFactor = Mth.clamp(rotationSmoothFactor, 0.0, 1.0);
+            displacementSmoothFactor = Mth.clamp(displacementSmoothFactor, 0.0, 0.9);
+            rotationSmoothFactor = Mth.clamp(rotationSmoothFactor, 0.0, 0.9);
             if (disableMainFeatureItems == null) disableMainFeatureItems = List.of();
             if (disableRenderItems == null) disableRenderItems = List.of();
-            if (fixedTargetList == null) fixedTargetList = new ArrayList<>();
-            else fixedTargetList.removeIf(BindTarget::isEmpty);
-            if (targetList == null) targetList = new ArrayList<>(BindTarget.DEFAULT_TARGETS);
-            else {
-                targetList.removeIf(BindTarget::isEmpty);
-                if (targetList.isEmpty()) targetList = new ArrayList<>(BindTarget.DEFAULT_TARGETS);
-            }
         }
     }
 }

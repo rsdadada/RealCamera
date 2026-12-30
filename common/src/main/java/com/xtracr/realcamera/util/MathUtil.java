@@ -10,6 +10,24 @@ public final class MathUtil {
         return Math.round(d * Math.pow(10, digits)) / Math.pow(10, digits);
     }
 
+    public static double floor(double d1, double d2) {
+        return Math.floor(Math.min(d1, d2));
+    }
+
+    public static double floor(double d1, double d2, double d3, double d4) {
+        double min = Math.min(Math.min(Math.min(d1, d2), d3), d4);
+        return Math.floor(min);
+    }
+
+    public static double ceil(double d1, double d2) {
+        return Math.ceil(Math.max(d1, d2));
+    }
+
+    public static double ceil(double d1, double d2, double d3, double d4) {
+        double max = Math.max(Math.max(Math.max(d1, d2), d3), d4);
+        return Math.ceil(max);
+    }
+
     public static float cross(float a, float b, float c, float d) {
         return a * d - b * c;
     }
@@ -47,7 +65,7 @@ public final class MathUtil {
 
     public static Vec3 projectToVec2(Vec3 vec3, Matrix4fc... projectionMatrices) {
         Vector4f vector4f = new Vector4f((float) vec3.x(), (float) vec3.y(), (float) vec3.z(), 1.0f);
-        for (Matrix4fc matrix4f : projectionMatrices) vector4f.mul(matrix4f);
+        for (var matrix4f : projectionMatrices) vector4f.mul(matrix4f);
         if (vector4f.w() == 0.0) return Vec3.ZERO;
         return new Vec3(vector4f.x(), vector4f.y(), 0).scale(1 / (double) vector4f.w());
     }
