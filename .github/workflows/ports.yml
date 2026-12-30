@@ -1,0 +1,54 @@
+name: Client ports
+
+on:
+  push:
+    paths: ['ports/**', '.github/workflows/ports.yml']
+  pull_request:
+    paths: ['ports/**', '.github/workflows/ports.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Minecraft ${{ matrix.versions }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        versions:
+          - '26.4.1'
+          - '1.21.11'
+          - '1.21.10 1.21.9'
+          - '1.21.5 1.21.3 1.21.2'
+          - '1.20.6 1.20.5'
+          - '1.19.1 1.19'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The four pinned bases belong to different upstream maintenance branches.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - name: Test generation and client receipt checks
+        run: python3 ports/tests/test_ports.py
+      - name: Build both loaders and run unit tests
+        run: python3 ports/build.py ${{ matrix.versions }}
+      - name: Check the generated sources and package the installable jars
+        run: python3 ports/package.py ${{ matrix.versions }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: realcamera-${{ matrix.versions }}
+          path: |
+            build/releases/*/realcamera-*.jar
+            build/releases/*.sha256
+          if-no-files-found: error
