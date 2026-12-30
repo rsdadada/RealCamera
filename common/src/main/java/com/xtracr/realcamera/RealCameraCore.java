@@ -1,11 +1,11 @@
 package com.xtracr.realcamera;
 
+import com.xtracr.realcamera.util.MatrixBridge;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.xtracr.realcamera.api.BindingContext;
 import com.xtracr.realcamera.api.BindingResult;
 import com.xtracr.realcamera.api.RealCameraAPI;
 import com.xtracr.realcamera.compat.DisableHelper;
-import com.xtracr.realcamera.compat.EMFCompat;
 import com.xtracr.realcamera.config.BindTarget;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
@@ -122,7 +122,7 @@ public final class RealCameraCore {
         entity.setInvisible(false);
         RealCameraAPI.setRenderInCompute(true);
         BindingResult result;
-        try (var ignored = EMFCompat.preserve(entity)) {
+        try {
             result = RealCameraAPI.computeResult(client, partialTicks);
         } catch (Exception e) {
             failureFrames++;
@@ -167,10 +167,9 @@ public final class RealCameraCore {
                 .rotateY((float) (Math.PI - targetEulerAngle.y()))
                 .transpose()
                 .invert()
-                .translate(Vec3.ZERO.subtract(lastCameraState.origin()).toVector3f());
+                .translate(MatrixBridge.vector(Vec3.ZERO.subtract(lastCameraState.origin())));
         PoseStack poseStack = new PoseStack();
-        poseStack.last().pose().mul(invertedCameraPose);
-        poseStack.last().normal().mul(new Matrix3f(invertedCameraPose));
+        MatrixBridge.apply(poseStack, invertedCameraPose);
         Entity entity = client.getCameraEntity();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         vertexCatcher.clear();

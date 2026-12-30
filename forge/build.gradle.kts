@@ -28,6 +28,7 @@ legacyForge {
     runs {
         register("forgeClient") {
             client()
+            project.dependencies.add(additionalRuntimeClasspathConfiguration.name, "org.joml:joml:1.10.5")
             gameDirectory.set(file("run/client"))
         }
     }
@@ -36,11 +37,14 @@ legacyForge {
     }
 }
 
-val irisApi = project(":common").sourceSets["irisApi"]
-
 dependencies {
-    compileOnly("io.github.llamalad7:mixinextras-common:0.5.0")
-    compileOnly(irisApi.output)
+    implementation("org.joml:joml:1.10.5")
+    jarJar("org.joml:joml:1.10.5") {
+        version {
+            strictly("[1.10.5,1.11)")
+            prefer("1.10.5")
+        }
+    }
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
     compileOnly("org.jetbrains:annotations:24.1.0")
     add("modImplementation", "me.shedaniel.cloth:cloth-config-forge:$cloth")
@@ -61,5 +65,9 @@ tasks.processResources {
     exclude("realcamera.accesswidener")
 }
 tasks.jar {
+    filesMatching("META-INF/jarjar/metadata.json") {
+        val filter = org.apache.tools.ant.filters.FixCrLfFilter::class.java
+        filter(mapOf("eol" to org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance("lf"), "fixlast" to false), filter)
+    }
     manifest.attributes("MixinConfigs" to "realcamera-common.mixins.json")
 }

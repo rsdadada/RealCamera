@@ -1,5 +1,6 @@
 package com.xtracr.realcamera.compat;
 
+import com.xtracr.realcamera.util.MatrixBridge;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.xtracr.realcamera.api.BindingContext;
 import com.xtracr.realcamera.api.BindingResult;
@@ -86,8 +87,8 @@ public final class LegacyBindingMode {
         float o = 0.0F;
         float p = 0.0F;
         if (!player.isPassenger() && player.isAlive()) {
-            o = player.walkAnimation.speed(partialTicks);
-            p = player.walkAnimation.position(partialTicks);
+            o = Mth.lerp(partialTicks, player.animationSpeedOld, player.animationSpeed);
+            p = player.animationPosition - player.animationSpeed * (1 - partialTicks);
             if (player.isBaby()) {
                 p *= 3.0F;
             }
@@ -102,12 +103,12 @@ public final class LegacyBindingMode {
         // ModelPart.render
         playerModel.head.translateAndRotate(poseStack);
 
-        Vector4f offset = poseStack.last().pose().transform(new Vector4f(0, -0.125f, -0.2f, 1.0f));
+        Vector4f offset = MatrixBridge.read(poseStack.last().pose()).transform(new Vector4f(0, -0.125f, -0.2f, 1.0f));
         poseStack.scale(1f, -1f, -1f);
         ReferenceFrame frame = ReferenceFrame.tryFromForwardUp(
                 new Vec3(offset.x(), offset.y(), offset.z()),
-                new Vec3(poseStack.last().normal().getColumn(2, new Vector3f())),
-                new Vec3(poseStack.last().normal().getColumn(1, new Vector3f())));
+                MatrixBridge.position(MatrixBridge.read(poseStack.last().normal()).getColumn(2, new Vector3f())),
+                MatrixBridge.position(MatrixBridge.read(poseStack.last().normal()).getColumn(1, new Vector3f())));
         if (frame == null) return null;
         return context.result("head", frame);
     }

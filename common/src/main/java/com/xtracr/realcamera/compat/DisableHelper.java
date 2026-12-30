@@ -2,7 +2,7 @@ package com.xtracr.realcamera.compat;
 
 import com.xtracr.realcamera.RealCameraCore;
 import com.xtracr.realcamera.config.ConfigFile;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -73,12 +73,12 @@ public final class DisableHelper {
     public static boolean matchesItemPattern(Item item, String pattern) {
         if (pattern.startsWith("#")) {
             String tagId = pattern.substring(1);
-            TagKey<Item> itemTag = TagKey.create(BuiltInRegistries.ITEM.key(), new ResourceLocation(tagId));
-            return BuiltInRegistries.ITEM.getTag(itemTag)
-                .map(tag -> tag.contains(BuiltInRegistries.ITEM.wrapAsHolder(item)))
+            TagKey<Item> itemTag = TagKey.create(Registry.ITEM.key(), ResourceLocation.tryParse(tagId));
+            return Registry.ITEM.getTag(itemTag)
+                .map(tag -> tag.contains(item.builtInRegistryHolder()))
                 .orElse(false);
         }
-        return simpleWildcardMatch(BuiltInRegistries.ITEM.getKey(item).toString(), pattern);
+        return simpleWildcardMatch(Registry.ITEM.getKey(item).toString(), pattern);
     }
 
     public static boolean simpleWildcardMatch(String text, String pattern) {

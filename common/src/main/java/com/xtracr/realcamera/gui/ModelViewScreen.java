@@ -9,7 +9,6 @@ import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.RealCameraCore;
 import com.xtracr.realcamera.api.RealCameraAPI;
 import com.xtracr.realcamera.compat.CompatibilityHelper;
-import com.xtracr.realcamera.compat.EMFCompat;
 import com.xtracr.realcamera.config.BindTarget;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.ConfigScreen;
@@ -26,17 +25,13 @@ import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.util.LocUtil;
 import com.xtracr.realcamera.util.MathUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.xtracr.realcamera.gui.LegacyLayout.*;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.layouts.FrameLayout;
-import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -74,10 +69,10 @@ public final class ModelViewScreen extends Screen {
     @Nullable
     private UVRectangleWidget focusedRectWidget;
     private final StringWidget rectWidgetsSizeWidget = new StringWidget(widgetWidth - 22, widgetHeight, CommonComponents.EMPTY, Minecraft.getInstance().font);
-    private final EditBox pathField = createTextField(wideWidgetWidth, 1024);
-    private final EditBox textureIdField = createTextField(wideWidgetWidth, 1024);
-    private final EditBox disabledNameField = createTextField(compactWidgetWidth, CONFIG_NAME_MAX_LENGTH);
-    private final EditBox disabledIdField = createTextField(wideWidgetWidth, 1024);
+    private final TextField pathField = createTextField(wideWidgetWidth, 1024);
+    private final TextField textureIdField = createTextField(wideWidgetWidth, 1024);
+    private final TextField disabledNameField = createTextField(compactWidgetWidth, CONFIG_NAME_MAX_LENGTH);
+    private final TextField disabledIdField = createTextField(wideWidgetWidth, 1024);
     private final NumberField<Integer> priorityField = NumberField.ofInt(Minecraft.getInstance().font, widgetWidth - 2, widgetHeight - 2, 0, null);
     private final NumberField<Integer> focusedRectWidgetNumberField = NumberField.ofInt(Minecraft.getInstance().font, widgetWidth - 2, widgetHeight - 2, 0, null).setMin(0);
     private final NumberField<Float> forwardUField = createFloatField(widgetWidth, 0);
@@ -115,18 +110,18 @@ public final class ModelViewScreen extends Screen {
             0, LocUtil.MODEL_VIEW_WIDGET("forwardVector").withStyle(ChatFormatting.GREEN),
             1, LocUtil.MODEL_VIEW_WIDGET("upwardVector").withStyle(ChatFormatting.RED),
             2, LocUtil.MODEL_VIEW_WIDGET("position").withStyle(ChatFormatting.BLUE)), 0)
-            .withTooltip(ignored -> createTooltip("selecting", modifierKey.getDisplayName(), modifierKey.getDisplayName()))
+            .withTooltip(ignored -> createTooltip("selecting", modifierKey.getDisplayName(), modifierKey.getDisplayName()).lines())
             .create(0, 0, wideWidgetWidth, widgetHeight, LocUtil.MODEL_VIEW_WIDGET("selecting"));
     private final CycleButton<Integer> disableModeButton = createCyclingButtonBuilder(ImmutableMap.of(
             0, LocUtil.MODEL_VIEW_WIDGET("all").withStyle(ChatFormatting.GREEN),
             1, LocUtil.MODEL_VIEW_WIDGET("part").withStyle(ChatFormatting.BLUE)), 0)
-            .withTooltip(ignored -> createTooltip("disableMode", modifierKey.getDisplayName()))
+            .withTooltip(ignored -> createTooltip("disableMode", modifierKey.getDisplayName()).lines())
             .create(0, 0, wideWidgetWidth, widgetHeight, LocUtil.MODEL_VIEW_WIDGET("disableMode"));
     private final CycleButton<Integer> selectionModeButton = createCyclingButtonBuilder(ImmutableSortedMap.of(
             0, LocUtil.MODEL_VIEW_WIDGET("single"),
             1, LocUtil.MODEL_VIEW_WIDGET("multiple"),
             2, LocUtil.MODEL_VIEW_WIDGET("range").withStyle(ChatFormatting.BLUE)), 0)
-            .withTooltip(ignored -> createTooltip("selectionMode", modifierKey.getDisplayName(), modifierKey.getDisplayName()))
+            .withTooltip(ignored -> createTooltip("selectionMode", modifierKey.getDisplayName(), modifierKey.getDisplayName()).lines())
             .create(0, 0, wideWidgetWidth, widgetHeight, LocUtil.MODEL_VIEW_WIDGET("selectionMode"));
     private final CycleButton<Integer> toggleSliderButton = createCyclingButtonBuilder(ImmutableMap.of(
             0, LocUtil.MODEL_VIEW_WIDGET("toggleSliderToField"),
@@ -141,7 +136,7 @@ public final class ModelViewScreen extends Screen {
             Category.CONFIGS, LocUtil.MODEL_VIEW_WIDGET(Category.CONFIGS.next().id),
             Category.PREVIEW, LocUtil.MODEL_VIEW_WIDGET(Category.PREVIEW.next().id),
             Category.DISABLE, LocUtil.MODEL_VIEW_WIDGET(Category.DISABLE.next().id)), Category.CONFIGS)
-            .withTooltip(category -> createTooltip(category.next().id))
+            .withTooltip(category -> createTooltip(category.next().id).lines())
             .displayOnlyValue()
             .create(0, 0, compactWidgetWidth, widgetHeight, CommonComponents.EMPTY, (ignoredButton, ignoredValue) -> initWidgets(0));
 
@@ -197,10 +192,8 @@ public final class ModelViewScreen extends Screen {
     }
 
     private void initLeftWidgets() {
-        GridLayout grid = new GridLayout();
-        grid.defaultCellSetting().padding(4, 2, 0, 0);
-        LayoutSettings smallSettings = grid.newCellSettings().padding(5, 3, 1, 1);
-        GridLayout.RowHelper rows = grid.createRowHelper(2);
+        Padding smallSettings = new Padding(5, 3);
+        Rows rows = new Rows(x, y + 2, 2, this::addRenderableWidget);
         switch (toggleCategoryButton.getValue()) {
             case CONFIGS -> {
                 rows.addChild(createButton(LocUtil.MODEL_VIEW_WIDGET("import"), widgetWidth, this::importBindTarget)).setTooltip(createTooltip("import"));
@@ -218,7 +211,7 @@ public final class ModelViewScreen extends Screen {
             }
             case PREVIEW -> {
                 rows.addChild(toggleSliderButton, 2);
-                LayoutSettings numericControlSettings = grid.newCellSettings().padding(-20, 2, 0, 0);
+                Padding numericControlSettings = new Padding(-20, 2);
                 rows.addChild(bindXButton, smallSettings).setTooltip(createTooltip("bindButtons"));
                 rows.addChild(offsetXPair, numericControlSettings);
                 rows.addChild(bindYButton, smallSettings).setTooltip(createTooltip("bindButtons"));
@@ -227,14 +220,14 @@ public final class ModelViewScreen extends Screen {
                 rows.addChild(offsetZPair, numericControlSettings);
                 rows.addChild(bindRotButton, smallSettings).setTooltip(createTooltip("bindButtons"));
                 rows.addChild(offsetPitchPair, numericControlSettings);
-                rows.addChild(offsetYawPair, 2, grid.newCellSettings().padding(26, 2, 0, 0));
+                rows.addChild(offsetYawPair, 2, new Padding(26, 2));
                 rows.addChild(new SimpleIconButton(0, 0, ignored -> widgetPairs.forEach(pair -> pair.setNumber(0))), smallSettings);
                 rows.addChild(offsetRollPair, numericControlSettings);
                 rows.addChild(scaleField, smallSettings).setTooltip(createTooltip("scale"));
                 rows.addChild(depthField, smallSettings).setTooltip(createTooltip("depth"));
             }
             case DISABLE -> {
-                LayoutSettings offsetXSettings = grid.newCellSettings().padding(-13, 3, 1, 1);
+                Padding offsetXSettings = new Padding(-13, 3);
                 rows.addChild(disableModeButton, 2);
                 rows.addChild(disabledIdField, 2, smallSettings).setTooltip(createTooltip("textureId"));
                 rows.addChild(selectionModeButton, 2);
@@ -252,7 +245,7 @@ public final class ModelViewScreen extends Screen {
                 rectWidgetsSizeWidget.setPosition(x + 4 + widgetWidth + 5 + font.width("/"), y + 4 + (widgetHeight + 2) * 3);
                 rectWidgetsSizeWidget.setMessage(LocUtil.literal(String.valueOf(rectWidgets.size())));
                 addRenderableWidget(rectWidgetsSizeWidget);
-                rows.addChild(new SimpleIconButton(48, 0, ignored -> deleteFocusedRectWidget()), grid.newCellSettings().padding(5 + widgetWidth - 18, 3, 1, 1))
+                rows.addChild(new SimpleIconButton(48, 0, ignored -> deleteFocusedRectWidget()), new Padding(5 + widgetWidth - 18, 3))
                         .setTooltip(createTooltip("deleteSelectedRectangle"));
                 rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMin:"), Minecraft.getInstance().font));
                 rows.addChild(uMinField, offsetXSettings).setOnValueChange(f -> {
@@ -275,19 +268,19 @@ public final class ModelViewScreen extends Screen {
         }
         rows.addChild(createButton(LocUtil.MODEL_VIEW_WIDGET("save"), widgetWidth, button -> {
             if (pathField.getValue().isBlank()) {
-                button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyName").withStyle(ChatFormatting.RED)));
+                ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyName").withStyle(ChatFormatting.RED)));
                 return;
             }
             if (draftId() == null) {
-                button.setTooltip(createTooltip("invalidIdentifier"));
+                ((Hinted) button).setTooltip(createTooltip("invalidIdentifier"));
                 return;
             }
             if (hasTargetDefinition && textureIdField.getValue().isBlank()) {
-                button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
+                ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
                 return;
             }
             if (toggleCategoryButton.getValue() == Category.DISABLE && !syncDisableDraft(button, true)) return;
-            button.setTooltip(null);
+            ((Hinted) button).setTooltip(null);
             BindTarget bindTarget = genBindTarget();
             ConfigFile.bindTargets().put(bindTarget);
             ConfigFile.save();
@@ -297,18 +290,13 @@ public final class ModelViewScreen extends Screen {
         rows.addChild(priorityField, smallSettings).setTooltip(createTooltip("priority"));
         boolean editablePath = toggleCategoryButton.getValue() == Category.CONFIGS && hasTargetDefinition;
         pathField.setEditable(editablePath);
-        if (!editablePath && pathField.isFocused()) pathField.setFocused(false);
+        if (!editablePath && pathField.isFocused()) pathField.setFocus(false);
         rows.addChild(pathField, 2, smallSettings).setTooltip(createTooltip("targetName"));
-        grid.arrangeElements();
-        FrameLayout.alignInRectangle(grid, x, y + 2, x + (xSize - middleWidth) / 2 - 4, y + ySize, 0, 0);
-        grid.visitWidgets(this::addRenderableWidget);
     }
 
     private void initRightWidgets() {
-        GridLayout grid = new GridLayout();
-        grid.defaultCellSetting().padding(4, 2, 0, 0);
-        LayoutSettings smallSettings = grid.newCellSettings().padding(5, 3, 1, 1);
-        GridLayout.RowHelper rows = grid.createRowHelper(4);
+        Padding smallSettings = new Padding(5, 3);
+        Rows rows = new Rows(x + (xSize + middleWidth) / 2 + 4, y + 2, 4, this::addRenderableWidget);
         rows.addChild(toggleCategoryButton, 3);
         rows.addChild(new SimpleIconButton(80, 0, ignored -> {
             if (CompatibilityHelper.isModLoaded("cloth-config")) minecraft.setScreen(ConfigScreen.create(this));
@@ -320,7 +308,7 @@ public final class ModelViewScreen extends Screen {
             rows.addChild(disabledNameField, 3, smallSettings).setTooltip(createTooltip("disabledName"));
             rows.addChild(new SimpleIconButton(64, 0, button -> {
                 if (syncDisableDraft(button, false)) {
-                    button.setTooltip(createTooltip("saveAs"));
+                    ((Hinted) button).setTooltip(createTooltip("saveAs"));
                     initWidgets(page);
                 }
             }), smallSettings).setTooltip(createTooltip("saveAs"));
@@ -366,9 +354,6 @@ public final class ModelViewScreen extends Screen {
                 }), smallSettings);
             }
         }
-        grid.arrangeElements();
-        FrameLayout.alignInRectangle(grid, x + (xSize + middleWidth) / 2 + 4, y + 2, x + xSize, y + ySize, 0, 0);
-        grid.visitWidgets(this::addRenderableWidget);
         final int pages = (size - 1) / widgetsPerPage + 1;
         addRenderableWidget(new SimpleIconButton(x + (xSize + middleWidth) / 2 + 8, y + ySize - 20, 16, 16, 16, 0, ignored -> initWidgets((page - 1 + pages) % pages)));
         Component pageInfoText = LocUtil.literal((page + 1) + " / " + pages);
@@ -387,29 +372,37 @@ public final class ModelViewScreen extends Screen {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@NotNull PoseStack graphics, int mouseX, int mouseY, float partialTicks) {
         renderModelBackground(graphics, mouseX, mouseY, partialTicks);
         super.render(graphics, mouseX, mouseY, partialTicks);
+        for (var child : children()) {
+            if (!(child instanceof AbstractWidget widget) || !widget.isMouseOver(mouseX, mouseY)) continue;
+            if (widget instanceof Hinted hinted && hinted.hint() != null)
+                renderTooltip(graphics, hinted.hint().lines(), mouseX, mouseY);
+            else if (widget instanceof CycleButton<?> cycle && !cycle.getTooltip().isEmpty())
+                renderTooltip(graphics, cycle.getTooltip(), mouseX, mouseY);
+        }
+
         if (toggleCategoryButton.getValue() == Category.DISABLE && selectionModeButton.getValue() == 2 && inModelViewArea(mouseX, mouseY)) {
             GUIHelper.enableScissor(graphics, modelViewArea);
             GUIHelper.fill(graphics, mouseX - selectionRadius, mouseY - selectionRadius, mouseX + selectionRadius, mouseY + selectionRadius, 400, SELECTION_COLOR);
-            graphics.disableScissor();
+            RenderSystem.disableScissor();
         }
         if (textureViewArea != null) {
             GUIHelper.enableScissor(graphics, textureViewArea);
             if (clickedX >= 0 && clickedY >= 0)
-                graphics.fill(Math.min((int) clickedX, mouseX), Math.min((int) clickedY, mouseY), Math.max((int) clickedX, mouseX), Math.max((int) clickedY, mouseY), SELECTION_COLOR);
+                fill(graphics, Math.min((int) clickedX, mouseX), Math.min((int) clickedY, mouseY), Math.max((int) clickedX, mouseX), Math.max((int) clickedY, mouseY), SELECTION_COLOR);
             if (disableModeButton.getValue() == 0)
-                new UVRectangleWidget(0f, 0f, 1f, 1f).renderWidget(graphics, mouseX, mouseY, partialTicks);
-            graphics.disableScissor();
+                new UVRectangleWidget(0f, 0f, 1f, 1f).renderButton(graphics, mouseX, mouseY, partialTicks);
+            RenderSystem.disableScissor();
         }
     }
 
-    private void renderModelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    private void renderModelBackground(PoseStack graphics, int mouseX, int mouseY, float partialTicks) {
         super.renderBackground(graphics);
-        graphics.fill(x, y, x + (xSize - middleWidth) / 2 - 4, y + ySize, SIDE_PANEL_BG);
-        graphics.fill(x + (xSize - middleWidth) / 2, y, x + (xSize + middleWidth) / 2, y + ySize, CENTER_PANEL_BG);
-        graphics.fill(x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
+        fill(graphics, x, y, x + (xSize - middleWidth) / 2 - 4, y + ySize, SIDE_PANEL_BG);
+        fill(graphics, x + (xSize - middleWidth) / 2, y, x + (xSize + middleWidth) / 2, y + ySize, CENTER_PANEL_BG);
+        fill(graphics, x + (xSize + middleWidth) / 2 + 4, y, x + xSize, y + ySize, SIDE_PANEL_BG);
 
         ModelAnalyser analyser = new ModelAnalyser();
         BindTarget target = genPreviewBindTarget();
@@ -438,14 +431,14 @@ public final class ModelViewScreen extends Screen {
         entity.setXRot((float) entityPitchSlider.getNumber());
         entity.yHeadRot = entity.getYRot();
         entity.yHeadRotO = entity.getYRot();
-        try (var ignored = EMFCompat.preservePreview(entity)) {
+        try {
             int x1 = modelViewArea.left(), y1 = modelViewArea.top(), x2 = modelViewArea.right(), y2 = modelViewArea.bottom();
             Quaternionf rotation = new Quaternionf().rotateX((float) Math.PI / 6 + xRot).rotateY((float) Math.PI / 6 + yRot).rotateZ((float) Math.PI);
             PoseStack modelPose = new PoseStack();
             modelPose.translate((x1 + x2) / 2.0f, (y1 + y2) / 2.0f, 0);
             modelPose.scale(modelScale, modelScale, -modelScale);
             modelPose.translate(modelX, modelY, 0);
-            modelPose.mulPose(rotation);
+            modelPose.mulPose(new com.mojang.math.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w));
             modelPose.translate(0, -entity.getBbHeight() / 2.0f, 0);
             return analyser.captureModel(minecraft, entity, 1.0f, modelPose, target.targetConfig(), target.offsets());
         } finally {
@@ -471,16 +464,16 @@ public final class ModelViewScreen extends Screen {
         focusedTextureId = analyser.getFocusedTextureId();
     }
 
-    private void renderCulledModels(GuiGraphics graphics, ModelAnalyser analyser, TargetConfig config, List<ModelSnapshot> modelRecords) {
+    private void renderCulledModels(PoseStack graphics, ModelAnalyser analyser, TargetConfig config, List<ModelSnapshot> modelRecords) {
         GUIHelper.enableScissor(graphics, modelViewArea);
         GUIHelper.culledModels(graphics, modelRecords, new Matrix4f());
         if (toggleCategoryButton.getValue() != Category.PREVIEW) analyser.drawFocusedInModelArea(graphics);
         if (toggleCategoryButton.getValue() == Category.CONFIGS) analyser.drawBindTarget(graphics, config, modelScale);
         else analyser.drawCameraDirections(graphics, modelScale);
-        graphics.disableScissor();
+        RenderSystem.disableScissor();
     }
 
-    private void renderFlattenedModels(GuiGraphics graphics, ModelAnalyser analyser, List<ModelSnapshot> textureRecords) {
+    private void renderFlattenedModels(PoseStack graphics, ModelAnalyser analyser, List<ModelSnapshot> textureRecords) {
         if (textureViewArea == null) return;
         int x1 = textureViewArea.left(), y1 = textureViewArea.top(), x2 = textureViewArea.right(), y2 = textureViewArea.bottom();
         GUIHelper.enableScissor(graphics, textureViewArea);
@@ -492,7 +485,7 @@ public final class ModelViewScreen extends Screen {
         texturePose.translate(offset);
         GUIHelper.flattenedModels(graphics, textureRecords, texturePose);
         analyser.drawFocusedInTextureArea(graphics, texturePose);
-        graphics.disableScissor();
+        RenderSystem.disableScissor();
     }
 
     private Vec2 translateUVToXY(float u, float v, ScreenRectangle screenArea) {
@@ -517,10 +510,10 @@ public final class ModelViewScreen extends Screen {
         if (result.result().isPresent()) {
             BindTarget target = result.result().orElseThrow();
             loadBindTarget(target);
-            button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("importSucceeded", LocUtil.literal("'" + target.id().getPath() + "'").withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GREEN)));
+            ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("importSucceeded", LocUtil.literal("'" + target.id().getPath() + "'").withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GREEN)));
         } else {
             String message = result.error().orElseThrow().message();
-            button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("importFailed", message).withStyle(ChatFormatting.RED)));
+            ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("importFailed", message).withStyle(ChatFormatting.RED)));
         }
     }
 
@@ -530,10 +523,10 @@ public final class ModelViewScreen extends Screen {
         if (result.result().isPresent()) {
             String base64 = result.result().orElseThrow();
             minecraft.keyboardHandler.setClipboard(base64);
-            button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("exportSucceeded").withStyle(ChatFormatting.GREEN)));
+            ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("exportSucceeded").withStyle(ChatFormatting.GREEN)));
         } else {
             String message = result.error().orElseThrow().message();
-            button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("exportFailed", message).withStyle(ChatFormatting.RED)));
+            ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("exportFailed", message).withStyle(ChatFormatting.RED)));
         }
     }
 
@@ -568,12 +561,12 @@ public final class ModelViewScreen extends Screen {
         String textureId = disabledIdField.getValue();
         if (name.isBlank()) {
             if (!autoName) {
-                button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyName").withStyle(ChatFormatting.RED)));
+                ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyName").withStyle(ChatFormatting.RED)));
                 return false;
             }
             if (!hasMeaningfulDisableDraft()) {
                 if (textureId.isBlank() && !rectWidgets.isEmpty()) {
-                    button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
+                    ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
                     return false;
                 }
                 return true;
@@ -582,7 +575,7 @@ public final class ModelViewScreen extends Screen {
             disabledNameField.setValue(name);
         }
         if (textureId.isBlank()) {
-            button.setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
+            ((Hinted) button).setTooltip(Tooltip.create(LocUtil.MODEL_VIEW_TOOLTIP("emptyTextureId").withStyle(ChatFormatting.RED)));
             return false;
         }
         DisableConfig draft = createDisableDraft();
@@ -756,8 +749,8 @@ public final class ModelViewScreen extends Screen {
         return new UVRectangleWidget(rect.uMin(), rect.vMin(), rect.uMax(), rect.vMax());
     }
 
-    private Button createButton(Component message, int width, Button.OnPress onPress) {
-        return Button.builder(message, onPress).size(width, widgetHeight).build();
+    private TextButton createButton(Component message, int width, Button.OnPress onPress) {
+        return new TextButton(message, width, widgetHeight, onPress);
     }
 
     private <T> CycleButton.Builder<T> createCyclingButtonBuilder(Map<T, Component> messages, T defaultValue) {
@@ -772,8 +765,8 @@ public final class ModelViewScreen extends Screen {
         return NumberField.ofFloat(Minecraft.getInstance().font, width - 2, widgetHeight - 2, defaultValue, null).setMax(1.0f).setMin(0f);
     }
 
-    private EditBox createTextField(int width, int maxLength) {
-        EditBox editBox = new EditBox(Minecraft.getInstance().font, 0, 0, width - 2, widgetHeight - 2, CommonComponents.EMPTY);
+    private TextField createTextField(int width, int maxLength) {
+        TextField editBox = new TextField(Minecraft.getInstance().font, 0, 0, width - 2, widgetHeight - 2, CommonComponents.EMPTY);
         editBox.setMaxLength(maxLength);
         return editBox;
     }
@@ -922,10 +915,19 @@ public final class ModelViewScreen extends Screen {
     }
 
     @Override
+    public void setFocused(@Nullable GuiEventListener listener) {
+        if (getFocused() instanceof UVRectangleWidget old) old.setFocused(false);
+        if (getFocused() instanceof NumberWidgetPair old) old.setFocused(false);
+        super.setFocused(listener);
+        if (listener instanceof UVRectangleWidget rect) rect.setFocused(true);
+        if (listener instanceof NumberWidgetPair pair) pair.setFocused(true);
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (CommonInputs.selected(keyCode)) {
+        if ((keyCode == 257 || keyCode == 335 || keyCode == 32)) {
             GuiEventListener focused = getFocused();
-            if (focused != null && !focused.isFocused()) setFocused(focusedRectWidget);
+            if (focused instanceof AbstractWidget widget && !widget.isFocused()) setFocused(focusedRectWidget);
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -990,11 +992,11 @@ public final class ModelViewScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        public void renderButton(PoseStack graphics, int mouseX, int mouseY, float partialTicks) {
             Vec2 minXY = translateUVToXY(uMin, vMin, textureViewArea), maxXY = translateUVToXY(uMax, vMax, textureViewArea);
             float x1 = minXY.x, y1 = minXY.y, x2 = maxXY.x, y2 = maxXY.y, width = x2 - x1, height = y2 - y1;
-            setX((int) x1);
-            setY((int) y1);
+            this.x = (int) x1;
+            this.y = (int) y1;
             setWidth((int) width);
             this.height = (int) height;
             GUIHelper.enableScissor(graphics, textureViewArea);
@@ -1002,14 +1004,14 @@ public final class ModelViewScreen extends Screen {
             if (isHoveredOrFocused()) GUIHelper.fill(graphics, x1, y1, x2, y2, SELECTION_HOVER_COLOR);
             if (isFocused() || this == focusedRectWidget)
                 GUIHelper.outline(graphics, x1, y1, width, height, OUTLINE_COLOR);
-            graphics.disableScissor();
+            RenderSystem.disableScissor();
         }
 
         @Override
         public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
             if (textureViewArea == null) return false;
             if (keyCode == InputConstants.KEY_DELETE && deleteFocusedRectWidget()) return true;
-            if (CommonInputs.selected(keyCode) && uMin < uMax && vMin < vMax) {
+            if ((keyCode == 257 || keyCode == 335 || keyCode == 32) && uMin < uMax && vMin < vMax) {
                 textureX = 0.5 * (1 - uMin - uMax);
                 textureY = 0.5 * (1 - vMin - vMax);
                 textureScale = (int) Mth.clamp(32d * DEFAULT_SCALE / (textureViewArea.width() * Math.sqrt((uMax - uMin) * (vMax - vMin))), MIN_SCALE, MAX_SCALE);
@@ -1032,7 +1034,7 @@ public final class ModelViewScreen extends Screen {
         }
 
         @Override
-        protected void updateWidgetNarration(@NotNull NarrationElementOutput narrationElementOutput) {
+        public void updateNarration(@NotNull NarrationElementOutput narrationElementOutput) {
         }
     }
 }

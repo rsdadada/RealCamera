@@ -31,6 +31,13 @@ public final class RenderTypeCache {
             .expireAfterAccess(60, TimeUnit.SECONDS)
             .build(new PrimitiveCacheLoader());
 
+    // 1.19 and 1.19.1 store the two default skins outside entity/player/.
+    // Keep accepting the portable target pattern and exact custom texture names.
+    public static boolean matchesTexture(String actual, String pattern) {
+        return actual.contains(pattern) || (pattern.equals("minecraft:textures/entity/player/")
+                && (actual.equals("minecraft:textures/entity/steve.png") || actual.equals("minecraft:textures/entity/alex.png")));
+    }
+
     public static String getTextureId(RenderType renderType) {
         return TEXTURE_ID_CACHE.getUnchecked(renderType);
     }

@@ -35,4 +35,9 @@ public class DoubleSlider extends AbstractSliderButton {
     protected void applyValue() {
         updateMessage();
     }
+
+    @Override
+    public void setFocused(boolean focused) {
+        super.setFocused(focused);
+    }
 }

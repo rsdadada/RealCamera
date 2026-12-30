@@ -1,5 +1,8 @@
 package com.xtracr.realcamera.config.binding;
 
+import com.google.gson.annotations.JsonAdapter;
+import com.xtracr.realcamera.config.codec.BindingRecordReader;
+import com.xtracr.realcamera.util.RenderTypeCache;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import it.unimi.dsi.fastutil.longs.Long2ByteMaps;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
@@ -36,6 +39,7 @@ public final class RenderConfig {
         return disableCaches.computeIfAbsent(textureId, id -> new DisableCache(id, disableConfigs));
     }
 
+    @JsonAdapter(BindingRecordReader.class)
     public record DisableConfig(String name, String textureId, boolean disableAll, List<UVRectangle> rectangles) {
         public DisableConfig {
             // Missing JSON fields retain the defaults previously supplied by the no-argument constructor.
@@ -54,7 +58,7 @@ public final class RenderConfig {
         private DisableCache(String textureId, List<DisableConfig> configs) {
             boolean all = false;
             for (var config : configs) {
-                if (!textureId.contains(config.textureId())) continue;
+                if (!RenderTypeCache.matchesTexture(textureId, config.textureId())) continue;
                 if (config.disableAll()) {
                     all = true;
                     break;

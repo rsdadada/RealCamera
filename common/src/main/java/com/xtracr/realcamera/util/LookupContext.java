@@ -46,11 +46,11 @@ public final class LookupContext {
             Vec3 vector;
             if (i == 0) {
                 vector = primitive.positionAtUV(uvs[i].u(), uvs[i].v());
-                if (positionTransform != null) vector = new Vec3(vector.toVector3f().mulPosition(positionTransform));
+                if (positionTransform != null) vector = MatrixBridge.position(MatrixBridge.vector(vector).mulPosition(positionTransform));
             } else {
                 vector = primitive.faceNormal();
                 if (directionTransform != null)
-                    vector = new Vec3(vector.toVector3f().mul(directionTransform)).normalize();
+                    vector = MatrixBridge.position(MatrixBridge.vector(vector).mul(directionTransform)).normalize();
             }
             if (!Double.isFinite(vector.lengthSqr()) || (i != 0 && vector.equals(Vec3.ZERO))) continue;
             vectors[i] = vector;

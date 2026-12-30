@@ -2,7 +2,7 @@ package com.xtracr.realcamera.compat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
+import com.xtracr.realcamera.util.MatrixBridge;
 import com.xtracr.realcamera.RealCamera;
 import com.xtracr.realcamera.api.BindingContext;
 import com.xtracr.realcamera.api.BindingResult;
@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import com.mojang.math.Matrix4f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,8 +35,7 @@ public final class YSMCompat {
         float tick = context.partialTicks();
         float yaw = Mth.lerp(tick, entity.yRotO, entity.getYRot());
         int light = dispatcher.getPackedLightCoords(entity, tick);
-        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        VertexSorting sorting = RenderSystem.getVertexSorting();
+        Matrix4f projection = RenderSystem.getProjectionMatrix().copy();
         PoseStack modelView = RenderSystem.getModelViewStack();
         int[] order = TetrahedralProbeSet.prioritizedOrder(preferredPassMask);
         Map<String, Candidate> candidates = new HashMap<>();
@@ -45,10 +44,8 @@ public final class YSMCompat {
             modelView.setIdentity();
             RenderSystem.applyModelViewMatrix();
             for (int pass : order) {
-                RenderSystem.setProjectionMatrix(TetrahedralProbeSet.projection(pass), VertexSorting.ORTHOGRAPHIC_Z);
-                try (var ignored = EMFCompat.preserve(entity)) {
-                    dispatcher.render(entity, 0, 0, 0, yaw, tick, new PoseStack(), CATCHERS[pass], light);
-                }
+                RenderSystem.setProjectionMatrix(MatrixBridge.pose(TetrahedralProbeSet.projection(pass)));
+                dispatcher.render(entity, 0, 0, 0, yaw, tick, new PoseStack(), CATCHERS[pass], light);
                 BindingResult result = find(context, candidates, pass, LookupMode.CACHE_ONLY);
                 if (result != null) return result;
             }
@@ -65,7 +62,7 @@ public final class YSMCompat {
                     modelView.popPose();
                     RenderSystem.applyModelViewMatrix();
                 } finally {
-                    RenderSystem.setProjectionMatrix(projection, sorting);
+                    RenderSystem.setProjectionMatrix(projection);
                 }
             }
         }

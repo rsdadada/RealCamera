@@ -26,18 +26,14 @@ tasks.withType<JavaCompile> {
     options.release.set(javaVersion.toInt())
 }
 
-val irisApi = sourceSets.create("irisApi")
-
 dependencies {
+    implementation("org.joml:joml:1.10.5")
     minecraft("com.mojang:minecraft:$minecraftVersion")
     mappings(loom.officialMojangMappings())
 
     // We depend on Fabric Loader here to use mixin and the Fabric @Environment annotations,
     // compileOnly so it doesn't leak into neoforge's runtime classpath
     modCompileOnly("net.fabricmc:fabric-loader:$fabricLoaderVersion")
-
-    // Iris signature stub for the optional shadow pass mixin.
-    compileOnly(irisApi.output)
 
     // Cloth Config
     modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion") {

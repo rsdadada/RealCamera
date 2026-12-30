@@ -44,7 +44,7 @@ public final class CodecDispatcher {
             }
             return DataResult.success(readWithVersion(buffer));
         } catch (Exception e) {
-            return DataResult.error(() -> e.getClass().getSimpleName() + ": " + e.getMessage());
+            return DataResult.error(e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
             if (buffer != null) buffer.release();
         }
@@ -65,7 +65,7 @@ public final class CodecDispatcher {
             }
             return DataResult.success(Base64.getEncoder().encodeToString(output.toByteArray()));
         } catch (Exception e) {
-            return DataResult.error(() -> e.getClass().getSimpleName() + ": " + e.getMessage());
+            return DataResult.error(e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
             buffer.release();
         }

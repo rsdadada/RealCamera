@@ -144,7 +144,7 @@ public final class ConfigScreen {
                 .setDefaultValue(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_LALT))
                 .setAllowMouse(false)
                 .setAllowModifiers(false)
-                .setKeySaveConsumer(k -> config.binding.screenModifierKey = k.getName())
+                .setModifierSaveConsumer(k -> config.binding.screenModifierKey = k.getKeyCode().getName())
                 .build());
         binding.addEntry(entryBuilder.startBooleanToggle(LocUtil.CONFIG_OPTION("legacyBindingMode"), config.binding.legacyMode)
                 .setDefaultValue(false)
