@@ -34,12 +34,13 @@ import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec2;
@@ -56,7 +57,7 @@ public final class ModelViewScreen extends Screen {
     private static final int SIDE_PANEL_BG = 0xFF444444, CENTER_PANEL_BG = 0xFF222222;
     private static final int DEFAULT_SCALE = 80, MIN_SCALE = 16, MAX_SCALE = 1024;
     private static final int CONFIG_NAME_MAX_LENGTH = 20;
-    private static final Identifier LEGACY_TARGET = Identifier.fromNamespaceAndPath("legacy", "head");
+    private static final ResourceLocation LEGACY_TARGET = ResourceLocation.fromNamespaceAndPath("legacy", "head");
     private final int widgetWidth = 42, widgetHeight = 18, wideWidgetWidth = widgetWidth * 2 + 4, compactWidgetWidth = widgetWidth * 2 - 18;
     private int x, y, xSize, ySize, middleWidth, page = 0;
     private InputConstants.Key modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
@@ -73,13 +74,13 @@ public final class ModelViewScreen extends Screen {
     private Primitive[] focusedPolyhedron = new Primitive[0];
     @Nullable
     private UVRectangleWidget focusedRectWidget;
-    private final StringWidget rectWidgetsSizeWidget = new StringWidget(widgetWidth - 22, widgetHeight, CommonComponents.EMPTY, font);
+    private final StringWidget rectWidgetsSizeWidget = new StringWidget(widgetWidth - 22, widgetHeight, CommonComponents.EMPTY, Minecraft.getInstance().font);
     private final EditBox pathField = createTextField(wideWidgetWidth, 1024);
     private final EditBox textureIdField = createTextField(wideWidgetWidth, 1024);
     private final EditBox disabledNameField = createTextField(compactWidgetWidth, CONFIG_NAME_MAX_LENGTH);
     private final EditBox disabledIdField = createTextField(wideWidgetWidth, 1024);
-    private final NumberField<Integer> priorityField = NumberField.ofInt(font, widgetWidth - 2, widgetHeight - 2, 0, null);
-    private final NumberField<Integer> focusedRectWidgetNumberField = NumberField.ofInt(font, widgetWidth - 2, widgetHeight - 2, 0, null).setMin(0);
+    private final NumberField<Integer> priorityField = NumberField.ofInt(Minecraft.getInstance().font, widgetWidth - 2, widgetHeight - 2, 0, null);
+    private final NumberField<Integer> focusedRectWidgetNumberField = NumberField.ofInt(Minecraft.getInstance().font, widgetWidth - 2, widgetHeight - 2, 0, null).setMin(0);
     private final NumberField<Float> forwardUField = createFloatField(widgetWidth, 0);
     private final NumberField<Float> forwardVField = createFloatField(widgetWidth, 0);
     private final NumberField<Float> upwardUField = createFloatField(widgetWidth, 0);
@@ -100,12 +101,12 @@ public final class ModelViewScreen extends Screen {
     private final CycleIconButton bindRotButton = new CycleIconButton(16, 16, 1, 2);
     private final DoubleSlider entityPitchSlider = createSlider("pitch", wideWidgetWidth, -90.0, 90.0);
     private final DoubleSlider entityYawSlider = createSlider("yaw", wideWidgetWidth, -60.0, 60.0);
-    private final NumberWidgetPair offsetXPair = new NumberWidgetPair(font, "offsetX", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
-    private final NumberWidgetPair offsetYPair = new NumberWidgetPair(font, "offsetY", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
-    private final NumberWidgetPair offsetZPair = new NumberWidgetPair(font, "offsetZ", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
-    private final NumberWidgetPair offsetPitchPair = new NumberWidgetPair(font, "pitch", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
-    private final NumberWidgetPair offsetYawPair = new NumberWidgetPair(font, "yaw", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
-    private final NumberWidgetPair offsetRollPair = new NumberWidgetPair(font, "roll", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
+    private final NumberWidgetPair offsetXPair = new NumberWidgetPair(Minecraft.getInstance().font, "offsetX", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+    private final NumberWidgetPair offsetYPair = new NumberWidgetPair(Minecraft.getInstance().font, "offsetY", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+    private final NumberWidgetPair offsetZPair = new NumberWidgetPair(Minecraft.getInstance().font, "offsetZ", compactWidgetWidth, widgetHeight, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+    private final NumberWidgetPair offsetPitchPair = new NumberWidgetPair(Minecraft.getInstance().font, "pitch", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
+    private final NumberWidgetPair offsetYawPair = new NumberWidgetPair(Minecraft.getInstance().font, "yaw", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
+    private final NumberWidgetPair offsetRollPair = new NumberWidgetPair(Minecraft.getInstance().font, "roll", compactWidgetWidth, widgetHeight, -180.0f, 180.0f);
     private final List<DisableConfig> disableConfigs = new ArrayList<>();
     private final RenderConfig previewRenderConfig = new RenderConfig();
     private final List<UVRectangleWidget> rectWidgets = new ArrayList<>();
@@ -160,10 +161,10 @@ public final class ModelViewScreen extends Screen {
         modifierKey = InputConstants.getKey(ConfigFile.config().binding.screenModifierKey);
         initWidgets(page);
         if (!initialized) {
-            Identifier id = RealCameraCore.currentTarget();
+            ResourceLocation id = RealCameraCore.currentTarget();
             List<BindTarget> targets = visibleTargets();
             loadBindTarget(targets.stream().filter(target -> Objects.equals(target.id(), id)).findFirst()
-                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "new")) : targets.getFirst()));
+                    .orElseGet(() -> targets.isEmpty() ? BindTarget.blank(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "new")) : targets.getFirst()));
         }
         initialized = true;
     }
@@ -248,25 +249,25 @@ public final class ModelViewScreen extends Screen {
                         vMaxField.setNumber(focusedRectWidget.vMax);
                     }
                 }).setTooltip(createTooltip("focusedRectangleNumber"));
-                addRenderableWidget(new StringWidget(x + 4 + widgetWidth + 3, y + 4 + (widgetHeight + 2) * 3, 6, widgetHeight, LocUtil.literal("/"), font));
+                addRenderableWidget(new StringWidget(x + 4 + widgetWidth + 3, y + 4 + (widgetHeight + 2) * 3, 6, widgetHeight, LocUtil.literal("/"), Minecraft.getInstance().font));
                 rectWidgetsSizeWidget.setPosition(x + 4 + widgetWidth + 5 + font.width("/"), y + 4 + (widgetHeight + 2) * 3);
                 rectWidgetsSizeWidget.setMessage(LocUtil.literal(String.valueOf(rectWidgets.size())));
                 addRenderableWidget(rectWidgetsSizeWidget);
                 rows.addChild(new SimpleIconButton(48, 0, ignored -> deleteFocusedRectWidget()), grid.newCellSettings().padding(5 + widgetWidth - 18, 3, 1, 1))
                         .setTooltip(createTooltip("deleteSelectedRectangle"));
-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMin:"), font));
+                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMin:"), Minecraft.getInstance().font));
                 rows.addChild(uMinField, offsetXSettings).setOnValueChange(f -> {
                     if (focusedRectWidget != null) focusedRectWidget.uMin = f;
                 });
-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMin:"), font));
+                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMin:"), Minecraft.getInstance().font));
                 rows.addChild(vMinField, offsetXSettings).setOnValueChange(f -> {
                     if (focusedRectWidget != null) focusedRectWidget.vMin = f;
                 });
-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMax:"), font));
+                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("uMax:"), Minecraft.getInstance().font));
                 rows.addChild(uMaxField, offsetXSettings).setOnValueChange(f -> {
                     if (focusedRectWidget != null) focusedRectWidget.uMax = f;
                 });
-                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMax:"), font));
+                rows.addChild(new StringWidget(26, widgetHeight, LocUtil.literal("vMax:"), Minecraft.getInstance().font));
                 rows.addChild(vMaxField, offsetXSettings).setOnValueChange(f -> {
                     if (focusedRectWidget != null) focusedRectWidget.vMax = f;
                 });
@@ -372,7 +373,7 @@ public final class ModelViewScreen extends Screen {
         final int pages = (size - 1) / widgetsPerPage + 1;
         addRenderableWidget(new SimpleIconButton(x + (xSize + middleWidth) / 2 + 8, y + ySize - 20, 16, 16, 16, 0, ignored -> initWidgets((page - 1 + pages) % pages)));
         Component pageInfoText = LocUtil.literal((page + 1) + " / " + pages);
-        addRenderableWidget(new StringWidget(x + (3 * xSize + middleWidth) / 4 + 2 - font.width(pageInfoText) / 2, y + ySize - 20, font.width(pageInfoText), widgetHeight, pageInfoText, font));
+        addRenderableWidget(new StringWidget(x + (3 * xSize + middleWidth) / 4 + 2 - font.width(pageInfoText) / 2, y + ySize - 20, font.width(pageInfoText), widgetHeight, pageInfoText, Minecraft.getInstance().font));
         addRenderableWidget(new SimpleIconButton(x + xSize - 21, y + ySize - 20, 16, 16, 32, 0, ignored -> initWidgets((page + 1) % pages)));
     }
 
@@ -671,7 +672,7 @@ public final class ModelViewScreen extends Screen {
 
     private void loadAdjacentBindTarget(int deletedIndex) {
         List<BindTarget> targets = visibleTargets();
-        loadBindTarget(targets.isEmpty() ? BindTarget.blank(Identifier.fromNamespaceAndPath(RealCamera.MOD_ID, "new"))
+        loadBindTarget(targets.isEmpty() ? BindTarget.blank(ResourceLocation.fromNamespaceAndPath(RealCamera.MOD_ID, "new"))
                 : targets.get(Math.min(deletedIndex, targets.size() - 1)));
     }
 
@@ -724,14 +725,14 @@ public final class ModelViewScreen extends Screen {
         offsets.bindY = bindYButton.getValue() == 0;
         offsets.bindZ = bindZButton.getValue() == 0;
         offsets.bindRotation = bindRotButton.getValue() == 0;
-        Identifier id = draftId();
-        if (id == null) id = Identifier.fromNamespaceAndPath(targetNamespace, "new");
+        ResourceLocation id = draftId();
+        if (id == null) id = ResourceLocation.fromNamespaceAndPath(targetNamespace, "new");
         return new BindTarget(id, targetConfig, new RenderConfig(depthField.getNumber(), newDisableConfigs), offsets, priorityField.getNumber());
     }
 
-    private @Nullable Identifier draftId() {
+    private @Nullable ResourceLocation draftId() {
         String path = pathField.getValue();
-        return Identifier.tryParse(targetNamespace + ":" + path);
+        return ResourceLocation.tryParse(targetNamespace + ":" + path);
     }
 
     private UVRectangleWidget addRectWidget(UVRectangleWidget rectWidget) {
@@ -759,7 +760,7 @@ public final class ModelViewScreen extends Screen {
     }
 
     private <T> CycleButton.Builder<T> createCyclingButtonBuilder(Map<T, Component> messages, T defaultValue) {
-        return new CycleButton.Builder<>(messages::get, () -> defaultValue).withValues(messages.keySet());
+        return new CycleButton.Builder<T>(messages::get).withValues(messages.keySet()).withInitialValue(defaultValue);
     }
 
     private DoubleSlider createSlider(String key, int width, double min, double max) {
@@ -767,11 +768,11 @@ public final class ModelViewScreen extends Screen {
     }
 
     private NumberField<Float> createFloatField(int width, float defaultValue) {
-        return NumberField.ofFloat(font, width - 2, widgetHeight - 2, defaultValue, null).setMax(1.0f).setMin(0f);
+        return NumberField.ofFloat(Minecraft.getInstance().font, width - 2, widgetHeight - 2, defaultValue, null).setMax(1.0f).setMin(0f);
     }
 
     private EditBox createTextField(int width, int maxLength) {
-        EditBox editBox = new EditBox(font, 0, 0, width - 2, widgetHeight - 2, CommonComponents.EMPTY);
+        EditBox editBox = new EditBox(Minecraft.getInstance().font, 0, 0, width - 2, widgetHeight - 2, CommonComponents.EMPTY);
         editBox.setMaxLength(maxLength);
         return editBox;
     }

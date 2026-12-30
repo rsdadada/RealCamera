@@ -19,7 +19,7 @@ import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -32,7 +32,7 @@ public final class RealCameraCore {
     private static ReferenceFrame smoothedCameraState = ReferenceFrame.IDENTITY;
     private static ReferenceFrame lastCameraState = ReferenceFrame.IDENTITY;
     @Nullable
-    private static Identifier currentTarget = null;
+    private static ResourceLocation currentTarget = null;
     private static boolean active = false, rendering = false;
     private static int failureFrames = 0;
 
@@ -44,7 +44,7 @@ public final class RealCameraCore {
         return isActive() && rendering;
     }
 
-    public static @Nullable Identifier currentTarget() {
+    public static @Nullable ResourceLocation currentTarget() {
         return currentTarget;
     }
 

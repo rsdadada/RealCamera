@@ -1,7 +1,7 @@
 package com.xtracr.realcamera.renderer;
 
 import com.mojang.blaze3d.vertex.MeshData;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * Render identity for a captured buffer. Keep textureId() on this class so

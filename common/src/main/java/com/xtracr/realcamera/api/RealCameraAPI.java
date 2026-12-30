@@ -6,7 +6,7 @@ import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.util.CrosshairUtil;
 import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 import org.joml.Matrix3fc;
@@ -69,7 +69,7 @@ public final class RealCameraAPI {
     @ApiStatus.Experimental
     public static void register(String namespace, int priority, BindingProvider provider) {
         // Validate the namespace using Minecraft's own error messages; "head" is only a valid placeholder path.
-        Identifier.fromNamespaceAndPath(namespace, "head");
+        ResourceLocation.fromNamespaceAndPath(namespace, "head");
         Objects.requireNonNull(provider);
         register(priority, (client, partialTicks) -> {
             BindingResult result = provider.compute(new BindingContext(namespace, client, partialTicks));

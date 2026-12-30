@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.xtracr.realcamera.compat.CompatibilityHelper;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import org.jspecify.annotations.Nullable;
 
 /** The CPU reads ordinary entity vertices. Iris adds shader attributes when the mesh is replayed. */

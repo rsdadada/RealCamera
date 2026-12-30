@@ -22,7 +22,8 @@ public class DoubleSlider extends AbstractSliderButton {
     }
 
     public void setNumber(double value) {
-        setValue((value - min) / (max - min));
+        this.value = Mth.clamp((value - min) / (max - min), 0.0, 1.0);
+        updateMessage();
     }
 
     @Override
