@@ -1,8 +1,6 @@
 package com.xtracr.realcamera.renderer.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.xtracr.realcamera.renderer.state.BuiltModelRecord;
-import com.xtracr.realcamera.renderer.state.VertexData;
 import com.xtracr.realcamera.renderer.state.gui.GuiFlattenedModelsRenderState;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -25,10 +23,10 @@ public final class GuiFlattenedModelsRenderer extends PictureInPictureRenderer<G
         poseStack.translate(translation.x, translation.y, translation.z);
 
         Matrix4f positionMatrix = poseStack.last().pose();
-        for (BuiltModelRecord record : renderState.records()) {
+        for (var record : renderState.snapshots()) {
             submitNodeCollector.submitCustomGeometry(poseStack, record.renderType(), (_, buffer) -> {
                 Vector3f position = new Vector3f();
-                for (VertexData vertex : record.vertices()) {
+                for (var vertex : record) {
                     position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
                     buffer.addVertex(position.x(), position.y(), 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
                     buffer.setUv3(vertex.glintU(), vertex.glintV());

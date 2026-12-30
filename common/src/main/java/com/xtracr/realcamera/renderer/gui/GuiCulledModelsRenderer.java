@@ -1,8 +1,6 @@
 package com.xtracr.realcamera.renderer.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.xtracr.realcamera.renderer.state.BuiltModelRecord;
-import com.xtracr.realcamera.renderer.state.VertexData;
 import com.xtracr.realcamera.renderer.state.gui.GuiCulledModelsRenderState;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -26,22 +24,22 @@ public final class GuiCulledModelsRenderer extends PictureInPictureRenderer<GuiC
         poseStack.mulPose(renderState.transform());
 
         float minEntityZ = MIN_Z, maxEntityZ = MAX_Z;
-        for (BuiltModelRecord record : renderState.records()) {
-            for (VertexData vertex : record.vertices()) {
+        for (var record : renderState.snapshots()) {
+            for (var vertex : record) {
                 if (vertex.z() < minEntityZ) minEntityZ = vertex.z();
                 if (vertex.z() > maxEntityZ) maxEntityZ = vertex.z();
             }
         }
         Matrix4f positionMatrix = poseStack.last().pose().scale(1, 1, MAX_Z / (maxEntityZ - minEntityZ)).translate(0, 0, -minEntityZ);
-        Matrix3f normalMatrix = new Matrix3f(positionMatrix);
-        for (BuiltModelRecord record : renderState.records()) {
+        Matrix3f normalMatrix = positionMatrix.normal(new Matrix3f());
+        for (var record : renderState.snapshots()) {
             submitNodeCollector.submitCustomGeometry(poseStack, record.renderType(), (_, buffer) -> {
                 if (!record.renderType().canConsolidateConsecutiveGeometry()) {
-                    for (VertexData vertex : record.vertices()) vertex.render(buffer, positionMatrix, normalMatrix);
+                    for (var vertex : record) vertex.render(buffer, positionMatrix, normalMatrix);
                     return;
                 }
-                for (VertexData[] primitive : record.primitives()) {
-                    for (VertexData vertex : primitive) vertex.render(buffer, positionMatrix, normalMatrix);
+                for (var primitive : record.primitives()) {
+                    for (var vertex : primitive) vertex.render(buffer, positionMatrix, normalMatrix);
                 }
             });
         }

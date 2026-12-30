@@ -67,6 +67,7 @@ sourceSets {
 }
 
 tasks.processResources {
+    from(rootProject.file("LICENSE"))
     inputs.property("version", project.version)
     filesMatching("fabric.mod.json") {
         expand("version" to project.version)
